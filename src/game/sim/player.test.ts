@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { emptyInput } from "./types";
+import { createPlayer, stepPlayer } from "./player";
+import { VoxelWorld } from "./world";
+
+describe("first-person movement", () => {
+  it("moves W toward where the camera faces", () => {
+    const world = new VoxelWorld();
+    const player = createPlayer(world);
+    player.grounded = true;
+    const startZ = player.position.z;
+    const input = { ...emptyInput(), forward: 1 };
+    for (let i = 0; i < 30; i += 1) stepPlayer(player, input, world, 1 / 60);
+    expect(player.position.z).toBeLessThan(startZ - 1);
+  });
+
+  it("keeps diagonal movement at the same speed", () => {
+    const world = new VoxelWorld();
+    const straight = createPlayer(world);
+    const diagonal = createPlayer(world);
+    straight.grounded = true;
+    diagonal.grounded = true;
+    const start = { ...straight.position };
+    for (let i = 0; i < 20; i += 1) {
+      stepPlayer(straight, { ...emptyInput(), forward: 1 }, world, 1 / 60);
+      stepPlayer(diagonal, { ...emptyInput(), forward: 1, strafe: 1 }, world, 1 / 60);
+    }
+    const straightDistance = Math.hypot(straight.position.x - start.x, straight.position.z - start.z);
+    const diagonalDistance = Math.hypot(diagonal.position.x - start.x, diagonal.position.z - start.z);
+    expect(Math.abs(straightDistance - diagonalDistance)).toBeLessThan(0.001);
+  });
+
+  it("does not fall through the ground", () => {
+    const world = new VoxelWorld();
+    const player = createPlayer(world);
+    for (let i = 0; i < 180; i += 1) stepPlayer(player, emptyInput(), world, 1 / 60);
+    expect(player.grounded).toBe(true);
+    expect(player.position.y).toBeGreaterThan(5);
+  });
+});

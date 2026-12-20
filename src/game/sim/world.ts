@@ -1,0 +1,178 @@
+import { Block, type BlockId, type BlockTarget, type Vec3 } from "./types";
+import { isSolid } from "./blocks";
+
+export const WORLD_SIZE = 64;
+export const WORLD_HEIGHT = 28;
+export const CHUNK_SIZE = 16;
+
+function hash(x: number, z: number, seed = 0): number {
+  const value = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+export function terrainHeight(x: number, z: number): number {
+  const broad = Math.sin(x * 0.16) * 1.2 + Math.cos(z * 0.13) * 1.1;
+  const detail = Math.sin((x + z) * 0.39) * 0.55 + (hash(Math.floor(x / 3), Math.floor(z / 3)) - 0.5) * 1.3;
+  const spawnFlatten = Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8);
+  const road = Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1;
+  if (road || spawnFlatten > 0.55) return 6;
+  return Math.max(3, Math.min(10, Math.round(6 + broad + detail)));
+}
+
+export class VoxelWorld {
+  readonly size = WORLD_SIZE;
+  readonly height = WORLD_HEIGHT;
+  readonly data = new Uint8Array(WORLD_SIZE * WORLD_HEIGHT * WORLD_SIZE);
+  readonly chunkVersions = new Uint32Array((WORLD_SIZE / CHUNK_SIZE) ** 2);
+  version = 0;
+
+  constructor() {
+    this.generate();
+  }
+
+  private index(x: number, y: number, z: number): number {
+    return x + WORLD_SIZE * (z + WORLD_SIZE * y);
+  }
+
+  get(x: number, y: number, z: number): BlockId {
+    if (y >= WORLD_HEIGHT) return Block.Air;
+    if (x < 0 || z < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE || y < 0) return Block.Bedrock;
+    return (this.data[this.index(x, y, z)] ?? Block.Air) as BlockId;
+  }
+
+  set(x: number, y: number, z: number, block: BlockId): void {
+    if (x < 0 || z < 0 || y < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE || y >= WORLD_HEIGHT) return;
+    this.data[this.index(x, y, z)] = block;
+    this.version += 1;
+    const chunkX = Math.floor(x / CHUNK_SIZE);
+    const chunkZ = Math.floor(z / CHUNK_SIZE);
+    this.bumpChunk(chunkX, chunkZ);
+    if (x % CHUNK_SIZE === 0) this.bumpChunk(chunkX - 1, chunkZ);
+    if (x % CHUNK_SIZE === CHUNK_SIZE - 1) this.bumpChunk(chunkX + 1, chunkZ);
+    if (z % CHUNK_SIZE === 0) this.bumpChunk(chunkX, chunkZ - 1);
+    if (z % CHUNK_SIZE === CHUNK_SIZE - 1) this.bumpChunk(chunkX, chunkZ + 1);
+  }
+
+  private bumpChunk(x: number, z: number): void {
+    const width = WORLD_SIZE / CHUNK_SIZE;
+    if (x < 0 || z < 0 || x >= width || z >= width) return;
+    const index = x + z * width;
+    this.chunkVersions[index] = (this.chunkVersions[index] ?? 0) + 1;
+  }
+
+  surfaceY(x: number, z: number): number {
+    for (let y = WORLD_HEIGHT - 1; y >= 0; y -= 1) {
+      if (isSolid(this.get(x, y, z))) return y + 1;
+    }
+    return 1;
+  }
+
+  raycast(origin: Vec3, direction: Vec3, distance = 6): BlockTarget | null {
+    let previous = { x: Math.floor(origin.x), y: Math.floor(origin.y), z: Math.floor(origin.z) };
+    for (let travelled = 0.08; travelled <= distance; travelled += 0.06) {
+      const x = Math.floor(origin.x + direction.x * travelled);
+      const y = Math.floor(origin.y + direction.y * travelled);
+      const z = Math.floor(origin.z + direction.z * travelled);
+      if (x === previous.x && y === previous.y && z === previous.z) continue;
+      const block = this.get(x, y, z);
+      if (block !== Block.Air) {
+        return { x, y, z, placeX: previous.x, placeY: previous.y, placeZ: previous.z, block, key: `${x},${y},${z}` };
+      }
+      previous = { x, y, z };
+    }
+    return null;
+  }
+
+  private generate(): void {
+    for (let z = 0; z < WORLD_SIZE; z += 1) {
+      for (let x = 0; x < WORLD_SIZE; x += 1) {
+        const top = terrainHeight(x, z);
+        for (let y = 0; y <= top; y += 1) {
+          let block: BlockId = y === 0 ? Block.Bedrock : y === top ? Block.Ash : Block.Dirt;
+          const road = Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1;
+          if (road && y === top && hash(x, z, 8) > 0.14) block = Block.Concrete;
+          this.data[this.index(x, y, z)] = block;
+        }
+      }
+    }
+
+    this.buildRuin(12, 13, 9, 8, 5);
+    this.buildRuin(45, 13, 10, 7, 7);
+    this.buildRuin(13, 46, 8, 10, 4);
+    this.buildRuin(45, 45, 10, 9, 6);
+    this.buildTower(50, 29);
+
+    for (let i = 0; i < 30; i += 1) {
+      const x = 4 + Math.floor(hash(i, 4, 2) * 56);
+      const z = 4 + Math.floor(hash(i, 9, 3) * 56);
+      if (Math.hypot(x - 32, z - 38) < 7 || Math.abs(x - 32) < 3 || Math.abs(z - 32) < 3) continue;
+      const y = this.surfaceY(x, z);
+      if (hash(i, 2, 9) > 0.45) {
+        const trunk = 2 + Math.floor(hash(i, 8, 1) * 3);
+        for (let h = 0; h < trunk; h += 1) this.data[this.index(x, y + h, z)] = Block.Wood;
+        if (x + 1 < WORLD_SIZE) this.data[this.index(x + 1, y + trunk - 1, z)] = Block.Wood;
+        if (z + 1 < WORLD_SIZE) this.data[this.index(x, y + trunk - 2, z + 1)] = Block.Wood;
+      } else {
+        this.data[this.index(x, y, z)] = Block.Fiber;
+      }
+    }
+
+    for (let i = 0; i < 16; i += 1) {
+      const x = 5 + Math.floor(hash(i, 17, 12) * 54);
+      const z = 5 + Math.floor(hash(i, 23, 14) * 54);
+      if (Math.hypot(x - 32, z - 38) < 5) continue;
+      this.data[this.index(x, this.surfaceY(x, z), z)] = Block.Crate;
+    }
+
+    for (let i = 0; i < 90; i += 1) {
+      const x = 2 + Math.floor(hash(i, 31, 4) * 60);
+      const z = 2 + Math.floor(hash(i, 37, 5) * 60);
+      if (hash(i, 41, 7) > 0.62) this.data[this.index(x, this.surfaceY(x, z), z)] = Block.Scrap;
+    }
+    this.version += 1;
+    this.chunkVersions.fill(1);
+  }
+
+  private buildRuin(cx: number, cz: number, width: number, depth: number, height: number): void {
+    const base = 7;
+    const minX = cx - Math.floor(width / 2);
+    const minZ = cz - Math.floor(depth / 2);
+    for (let z = minZ; z < minZ + depth; z += 1) {
+      for (let x = minX; x < minX + width; x += 1) {
+        for (let y = 1; y < base; y += 1) if (this.get(x, y, z) === Block.Air) this.data[this.index(x, y, z)] = Block.Dirt;
+        this.data[this.index(x, base - 1, z)] = Block.Concrete;
+        for (let y = base; y < base + height + 2; y += 1) this.data[this.index(x, y, z)] = Block.Air;
+      }
+    }
+    for (let y = base; y < base + height; y += 1) {
+      for (let x = minX; x < minX + width; x += 1) {
+        for (const z of [minZ, minZ + depth - 1]) {
+          const doorway = z === minZ + depth - 1 && Math.abs(x - cx) <= 1 && y < base + 3;
+          if (!doorway && hash(x + y, z, 21) > 0.19 + (y - base) * 0.075) {
+            this.data[this.index(x, y, z)] = hash(x, y + z, 22) > 0.86 ? Block.Scrap : Block.Concrete;
+          }
+        }
+      }
+      for (let z = minZ + 1; z < minZ + depth - 1; z += 1) {
+        for (const x of [minX, minX + width - 1]) {
+          if (hash(x + y, z, 24) > 0.22 + (y - base) * 0.08) {
+            this.data[this.index(x, y, z)] = hash(x, y + z, 26) > 0.88 ? Block.Scrap : Block.Concrete;
+          }
+        }
+      }
+    }
+  }
+
+  private buildTower(cx: number, cz: number): void {
+    const base = this.surfaceY(cx, cz);
+    for (let y = base; y < base + 13; y += 1) {
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        if (hash(y, dx + dz, 31) > 0.08 || y < base + 8) this.data[this.index(cx + dx, y, cz + dz)] = Block.Scrap;
+      }
+      if (y % 4 === 0) {
+        for (let dx = -1; dx <= 1; dx += 1) this.data[this.index(cx + dx, y, cz)] = Block.Scrap;
+      }
+    }
+    this.data[this.index(cx, base + 12, cz)] = Block.Crate;
+  }
+}
