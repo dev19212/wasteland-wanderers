@@ -34,9 +34,9 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
     <>
       <fog attach="fog" args={["#a58d72", 42, 132]} />
       <Sky distance={1000} sunPosition={[60, 24, -45]} turbidity={12} rayleigh={0.72} mieCoefficient={0.025} mieDirectionalG={0.86} />
-      <Environment resolution={64} environmentIntensity={0.4}>
-        <Lightformer color="#d9b38c" intensity={1.6} position={[0, 8, -8]} scale={[18, 8, 1]} />
-        <Lightformer color="#758584" intensity={0.8} position={[-6, 4, 5]} rotation-y={Math.PI / 2} scale={[14, 7, 1]} />
+      <Environment resolution={64} environmentIntensity={0.85}>
+        <Lightformer color="#d9b38c" intensity={3} position={[0, 15, 0]} rotation-x={-Math.PI / 2} scale={[40, 40, 1]} />
+        <Lightformer color="#99aaa5" intensity={2} position={[-15, 6, 0]} rotation-y={Math.PI / 2} scale={[30, 16, 1]} />
       </Environment>
       <GameStepper game={game} audio={audio} />
       <VoxelWorld world={game.world} material={material} />

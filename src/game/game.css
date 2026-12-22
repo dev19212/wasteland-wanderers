@@ -25,7 +25,7 @@ button:focus-visible { outline: 2px solid var(--game-amber-bright); outline-offs
 .hud button { pointer-events: auto; }
 
 .brand { display: flex; align-items: center; gap: 14px; }
-.brand__mark { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid var(--game-line); color: var(--game-paper); background: rgba(22,22,18,.38); font-family: var(--game-display); font-size: 23px; font-weight: 800; letter-spacing: -2px; transform: skew(-4deg); }
+.brand__mark { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--game-line); color: var(--game-paper); background: rgba(22,22,18,.38); font-family: var(--game-display); font-size: 23px; font-weight: 800; letter-spacing: -2px; transform: skew(-4deg); }
 .brand__mark span { color: var(--game-amber); margin: 0 2px; }
 .brand__name { font-family: var(--game-display); font-size: 31px; line-height: .9; font-weight: 800; letter-spacing: .18em; }
 .brand__sub { margin-top: 8px; font-size: 8px; letter-spacing: .27em; color: var(--game-muted); }

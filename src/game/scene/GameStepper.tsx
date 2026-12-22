@@ -19,6 +19,10 @@ export function GameStepper({ game, audio }: { game: AfterfallGame; audio: GameA
     const element = gl.domElement;
     const onKeyDown = (event: KeyboardEvent) => {
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+      if (event.code === "Escape" && game.mode === "playing") {
+        game.setPointerLocked(false);
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
       if (event.code.startsWith("Digit")) {
         const slot = Number(event.code.slice(5)) - 1;
         if (slot >= 0 && slot < 6) game.selectSlot(slot);
@@ -52,7 +56,11 @@ export function GameStepper({ game, audio }: { game: AfterfallGame; audio: GameA
       event.preventDefault();
       game.selectSlot((game.selectedSlot + (event.deltaY > 0 ? 1 : 5)) % 6);
     };
-    const onPointerLock = () => game.setPointerLocked(document.pointerLockElement === element);
+    const onPointerLock = () => {
+      keys.current.clear();
+      game.resetInput(input.current);
+      game.setPointerLocked(document.pointerLockElement === element);
+    };
     const onBlur = () => {
       keys.current.clear();
       game.resetInput(input.current);
@@ -106,7 +114,7 @@ export function GameStepper({ game, audio }: { game: AfterfallGame; audio: GameA
       sun.current.target.updateMatrixWorld();
     }
     frames.current += 1;
-    if (frames.current === 3) gl.domElement.dataset.sceneReady = "1";
+    if (frames.current === 3) gl.domElement.dataset["sceneReady"] = "1";
   }, -2);
 
   return (

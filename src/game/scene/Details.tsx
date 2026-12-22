@@ -71,9 +71,9 @@ export function Details({ world }: { world: VoxelWorld }) {
         <meshStandardMaterial color="#777344" roughness={1} flatShading />
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
-      <mesh position={[32.5, 7.02, 32.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}>
+      <mesh position={[32.5, 7.02, 32.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[4.6, 3.2]} />
-        <meshStandardMaterial color="#4e4a3e" roughness={1} />
+        <meshStandardMaterial color="#4e4a3e" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <mesh position={[32.5, world.surfaceY(32, 32) + 0.04, 32.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.5, 0.58, 32]} />
