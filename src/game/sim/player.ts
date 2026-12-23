@@ -54,8 +54,8 @@ function getStaticPropColliders(world: VoxelWorld): StaticCollider[] {
   const barrelOneY = world.surfaceY(29, 29);
   const barrelTwoY = world.surfaceY(35, 36);
   const colliders: StaticCollider[] = [
-    // Pickup body and cab, matching the visible 6.1 x 2.7 x 2.2 model bounds.
-    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.72, minZ: 30.9, maxZ: 33.1 },
+    // Pickup body, wheels and cab; bounds include the outer bumpers and tyre sidewalls.
+    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.7, minZ: 30.85, maxZ: 33.15 },
     // Fence rails and posts; each collider matches one short fence section.
     { minX: 26.78, maxX: 27.22, minY: fenceOneY, maxY: fenceOneY + 1.9, minZ: 7.9, maxZ: 16.1 },
     { minX: 36.78, maxX: 37.22, minY: fenceTwoY, maxY: fenceTwoY + 1.9, minZ: 44.4, maxZ: 51.6 },
