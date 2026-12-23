@@ -127,10 +127,10 @@ function StartingBuildings({ center }: { center: { x: number; z: number } }) {
     { centerX: 13, centerZ: 46, width: 14, depth: 15, height: 9, seed: 3 },
     { centerX: 45, centerZ: 45, width: 15, depth: 14, height: 12, seed: 4 },
   ];
-  const minX = center.x - 12;
-  const maxX = center.x + 12;
-  const minZ = center.z - 12;
-  const maxZ = center.z + 12;
+  const minX = center.x - 25;
+  const maxX = center.x + 25;
+  const minZ = center.z - 25;
+  const maxZ = center.z + 25;
   const nearby = lots.filter((lot) =>
     lot.centerX + lot.width / 2 >= minX && lot.centerX - lot.width / 2 <= maxX
     && lot.centerZ + lot.depth / 2 >= minZ && lot.centerZ - lot.depth / 2 <= maxZ
@@ -162,10 +162,10 @@ export function CityArchitecture({ world, player }: { world: VoxelWorld; player:
     setCenter((current) => Math.abs(current.x - x) < 8 && Math.abs(current.z - z) < 8 ? current : { x, z });
   });
   const lots = useMemo(
-    () => getCityLotsInBounds(center.x - 12, center.x + 12, center.z - 12, center.z + 12, world.seed),
+    () => getCityLotsInBounds(center.x - 25, center.x + 25, center.z - 25, center.z + 25, world.seed),
     [center, world.seed],
   );
-  const inStartingArea = center.x >= -12 && center.z >= -12 && center.x <= 76 && center.z <= 76;
+  const inStartingArea = center.x >= -25 && center.z >= -25 && center.x <= 78 && center.z <= 78;
   return (
     <group>
       {inStartingArea ? <StartingBuildings center={center} /> : null}
