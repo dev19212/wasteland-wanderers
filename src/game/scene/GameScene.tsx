@@ -7,6 +7,7 @@ import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, MeshStanda
 import type { GameAudio } from "../audio/GameAudio";
 import type { AfterfallGame } from "../sim/AfterfallGame";
 import { Details } from "./Details";
+import { CityArchitecture } from "./CityArchitecture";
 import { Enemies } from "./Enemies";
 import { GameStepper } from "./GameStepper";
 import { createVoxelAtlas } from "./textures";
@@ -40,6 +41,7 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
       </Environment>
       <GameStepper game={game} audio={audio} />
       <VoxelWorld world={game.world} material={material} player={game.player} />
+      <CityArchitecture world={game.world} player={game.player} />
       <Details world={game.world} />
       <Enemies game={game} />
       <TargetOutline game={game} />
