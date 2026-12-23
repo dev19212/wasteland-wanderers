@@ -219,6 +219,8 @@ export class VoxelWorld {
 
 
   isArchitecturalCell(x: number, y: number, z: number): boolean {
+    const lot = cityLotAt(x, z, this.seed);
+    if (lot && y >= 6 && y <= 6 + lot.height) return true;
     if (y < 7) return false;
     const startingBuildings = [
       { x: 12, z: 13, w: 15, d: 13, h: 11 },
@@ -229,9 +231,7 @@ export class VoxelWorld {
     for (const b of startingBuildings) {
       if (Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2 && y <= 7 + b.h) return true;
     }
-    if (Math.abs(x - 50) <= 1 && Math.abs(z - 29) <= 1 && y <= 20) return true;
-    const lot = cityLotAt(x, z, this.seed);
-    return Boolean(lot && y >= 6 && y <= 6 + lot.height);
+    return Math.abs(x - 50) <= 1 && Math.abs(z - 29) <= 1 && y <= 20;
   }
 
   surfaceY(x: number, z: number): number {
