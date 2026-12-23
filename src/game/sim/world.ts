@@ -12,6 +12,7 @@ function hash(x: number, z: number, seed = 0): number {
 }
 
 type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
+const cityLotCache = new Map<string, CityLot>();
 
 function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
   // Each 64x64 district gets four deterministic building plots around its roads.
@@ -23,21 +24,23 @@ function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
   const centerZ = districtZ * 64 + (localZ < 32 ? 14 : 50);
   if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) return null;
 
-  const lotSeed = Math.floor(hash(centerX, centerZ, worldSeed + 301) * 100000);
-  const width = 9 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 4);
-  const depth = 9 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 4);
-  const minX = centerX - Math.floor(width / 2);
-  const minZ = centerZ - Math.floor(depth / 2);
-  if (x < minX || x >= minX + width || z < minZ || z >= minZ + depth) return null;
-
-  return {
-    centerX,
-    centerZ,
-    width,
-    depth,
-    height: 6 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 8),
-    seed: lotSeed,
-  };
+  const cacheKey = `${worldSeed}:${centerX}:${centerZ}`;
+  let lot = cityLotCache.get(cacheKey);
+  if (!lot) {
+    const lotSeed = Math.floor(hash(centerX, centerZ, worldSeed + 301) * 100000);
+    lot = {
+      centerX, centerZ,
+      width: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 4),
+      depth: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 4),
+      height: 6 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 8),
+      seed: lotSeed,
+    };
+    cityLotCache.set(cacheKey, lot);
+  }
+  const minX = centerX - Math.floor(lot.width / 2);
+  const minZ = centerZ - Math.floor(lot.depth / 2);
+  if (x < minX || x >= minX + lot.width || z < minZ || z >= minZ + lot.depth) return null;
+  return lot;
 }
 
 /** The original terrain formula is retained so the starting region stays familiar. */
