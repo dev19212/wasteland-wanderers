@@ -1,9 +1,10 @@
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, Object3D, Points, PointsMaterial } from "three";
 import { BARREL_PLACEMENTS, FENCE_PLACEMENTS, PICKUP_PLACEMENTS } from "../sim/staticProps";
 import { Block } from "../sim/types";
 import type { VoxelWorld } from "../sim/world";
+import type { PlayerState } from "../sim/types";
 
 function random(index: number, salt: number): number {
   const n = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
@@ -159,24 +160,32 @@ function RustedBarrel({ position, rotation = 0 }: { position: [number, number, n
   );
 }
 
-export function Details({ world }: { world: VoxelWorld }) {
+export function Details({ world, player }: { world: VoxelWorld; player: PlayerState }) {
+  const [center, setCenter] = useState(() => ({ x: player.position.x, z: player.position.z }));
   const rubble = useRef<InstancedMesh>(null);
   const scrub = useRef<InstancedMesh>(null);
   const dust = useRef<Points>(null);
   const rubbleCount = 220;
   const scrubCount = 160;
   const dummy = useMemo(() => new Object3D(), []);
+  useFrame(() => {
+    const x = player.position.x;
+    const z = player.position.z;
+    setCenter((current) => Math.abs(current.x - x) < 8 && Math.abs(current.z - z) < 8 ? current : { x, z });
+  });
   const dustGeometry = useMemo(() => {
     const geometry = new BufferGeometry();
     const positions = new Float32Array(240 * 3);
     for (let i = 0; i < 240; i += 1) {
       positions[i * 3] = random(i, 1) * 64;
-      positions[i * 3 + 1] = 7 + random(i, 2) * 12;
-      positions[i * 3 + 2] = random(i, 3) * 64;
+      const x = positions[i * 3];
+      const z = random(i, 3) * 64;
+      positions[i * 3 + 1] = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12 ? 7 + random(i, 2) * 12 : -100;
+      positions[i * 3 + 2] = z;
     }
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
     return geometry;
-  }, []);
+  }, [center]);
   const dustMaterial = useMemo(() => new PointsMaterial({ color: "#dbc598", size: 0.055, transparent: true, opacity: 0.42, depthWrite: false }), []);
 
   useLayoutEffect(() => {
@@ -184,10 +193,11 @@ export function Details({ world }: { world: VoxelWorld }) {
       const x = 2 + random(i, 7) * 60;
       const z = 2 + random(i, 8) * 60;
       const y = world.surfaceY(Math.floor(x), Math.floor(z));
+      const nearby = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12;
       dummy.position.set(x, y + 0.07, z);
       dummy.rotation.set(random(i, 9), random(i, 10) * Math.PI, random(i, 11));
       const scale = 0.08 + random(i, 12) * 0.2;
-      dummy.scale.set(scale * 1.5, scale, scale);
+      dummy.scale.set(nearby ? scale * 1.5 : 0, nearby ? scale : 0, nearby ? scale : 0);
       dummy.updateMatrix();
       rubble.current?.setMatrixAt(i, dummy.matrix);
     }
@@ -196,15 +206,16 @@ export function Details({ world }: { world: VoxelWorld }) {
       const x = 2 + random(i, 17) * 60;
       const z = 2 + random(i, 18) * 60;
       const y = world.surfaceY(Math.floor(x), Math.floor(z));
+      const nearby = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12;
       dummy.position.set(x, y + 0.2, z);
       dummy.rotation.set(0, random(i, 19) * Math.PI, (random(i, 20) - 0.5) * 0.25);
       const scale = 0.5 + random(i, 21) * 0.7;
-      dummy.scale.set(scale, scale, scale);
+      dummy.scale.set(nearby ? scale : 0, nearby ? scale : 0, nearby ? scale : 0);
       dummy.updateMatrix();
       scrub.current?.setMatrixAt(i, dummy.matrix);
     }
     if (scrub.current) scrub.current.instanceMatrix.needsUpdate = true;
-  }, [world, dummy]);
+  }, [world, dummy, center]);
 
   useFrame((_, delta) => {
     if (dust.current) dust.current.rotation.y += Math.min(delta, 0.05) * 0.004;
@@ -221,10 +232,10 @@ export function Details({ world }: { world: VoxelWorld }) {
         <meshStandardMaterial color="#777344" roughness={1} flatShading />
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
-      {PICKUP_PLACEMENTS.map(({ x, z }) => (
+      {PICKUP_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z }) => (
         <RustedPickup key={`pickup-${x}-${z}`} position={[x, world.surfaceY(x, z), z]} />
       ))}
-      {FENCE_PLACEMENTS.map(({ x, z, length, rotation }) => (
+      {FENCE_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z, length, rotation }) => (
         <IndustrialFence
           key={`fence-${x}-${z}`}
           position={[x, world.surfaceY(x, z), z]}
@@ -232,7 +243,7 @@ export function Details({ world }: { world: VoxelWorld }) {
           rotation={rotation}
         />
       ))}
-      {BARREL_PLACEMENTS.map(({ x, z, rotation }) => (
+      {BARREL_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z, rotation }) => (
         <RustedBarrel
           key={`barrel-${x}-${z}`}
           position={[x, world.surfaceY(x, z) + 0.48, z]}
