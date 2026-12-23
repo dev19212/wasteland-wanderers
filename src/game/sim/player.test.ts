@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyInput } from "./types";
-import { createPlayer, stepPlayer } from "./player";
+import { createPlayer, isBlockedByStaticProps, stepPlayer } from "./player";
 import { CHUNK_SIZE, VoxelWorld, terrainHeight } from "./world";
 import { Block } from "./types";
 
@@ -37,6 +37,18 @@ describe("first-person movement", () => {
     for (let i = 0; i < 180; i += 1) stepPlayer(player, emptyInput(), world, 1 / 60);
     expect(player.grounded).toBe(true);
     expect(player.position.y).toBeGreaterThan(5);
+  });
+
+  it("blocks capsule-sized actors from the 3D pickup, fences and barrels", () => {
+    const world = new VoxelWorld();
+    const truckY = world.surfaceY(23, 32);
+    const fenceY = world.surfaceY(27, 12);
+    const barrelY = world.surfaceY(29, 29);
+
+    expect(isBlockedByStaticProps(world, { x: 23, y: truckY, z: 32 })).toBe(true);
+    expect(isBlockedByStaticProps(world, { x: 27, y: fenceY, z: 12 }, 0.34, 1.9)).toBe(true);
+    expect(isBlockedByStaticProps(world, { x: 29, y: barrelY, z: 29 })).toBe(true);
+    expect(isBlockedByStaticProps(world, { x: 18, y: truckY, z: 32 })).toBe(false);
   });
   it("generates matching terrain in distant and negative chunks", () => {
     const first = new VoxelWorld(1234);
