@@ -32,11 +32,11 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
   useEffect(() => () => { atlas.dispose(); material.dispose(); }, [atlas, material]);
   return (
     <>
-      <fog attach="fog" args={["#a58d72", 42, 132]} />
-      <Sky distance={1000} sunPosition={[60, 24, -45]} turbidity={12} rayleigh={0.72} mieCoefficient={0.025} mieDirectionalG={0.86} />
+      <fog attach="fog" args={["#a87958", 24, 104]} />
+      <Sky distance={1000} sunPosition={[-35, 7, -45]} turbidity={18} rayleigh={0.42} mieCoefficient={0.045} mieDirectionalG={0.9} />
       <Environment resolution={64} environmentIntensity={0.85}>
-        <Lightformer color="#d9b38c" intensity={3} position={[0, 15, 0]} rotation-x={-Math.PI / 2} scale={[40, 40, 1]} />
-        <Lightformer color="#99aaa5" intensity={2} position={[-15, 6, 0]} rotation-y={Math.PI / 2} scale={[30, 16, 1]} />
+        <Lightformer color="#d69a70" intensity={2.4} position={[0, 12, 0]} rotation-x={-Math.PI / 2} scale={[40, 40, 1]} />
+        <Lightformer color="#8b8276" intensity={1.1} position={[-15, 6, 0]} rotation-y={Math.PI / 2} scale={[30, 16, 1]} />
       </Environment>
       <GameStepper game={game} audio={audio} />
       <VoxelWorld world={game.world} material={material} player={game.player} />
