@@ -11,11 +11,32 @@ function hash(x: number, z: number, seed = 0): number {
   return value - Math.floor(value);
 }
 
-type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
+export type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
 const cityLotCache = new Map<string, CityLot>();
 
 // A connected street grid: a three-block-wide avenue through each district,
 // plus streets along district edges so neighbouring districts connect cleanly.
+
+export function getCityLotsInBounds(minX: number, maxX: number, minZ: number, maxZ: number, seed: number): CityLot[] {
+  const lots: CityLot[] = [];
+  const minDistrictX = Math.floor(minX / 64) - 1;
+  const maxDistrictX = Math.floor(maxX / 64) + 1;
+  const minDistrictZ = Math.floor(minZ / 64) - 1;
+  const maxDistrictZ = Math.floor(maxZ / 64) + 1;
+  for (let dz = minDistrictZ; dz <= maxDistrictZ; dz += 1) {
+    for (let dx = minDistrictX; dx <= maxDistrictX; dx += 1) {
+      for (const localX of [15, 47]) {
+        for (const localZ of [15, 47]) {
+          const lot = cityLotAt(dx * 64 + localX, dz * 64 + localZ, seed);
+          if (lot && lot.centerX + lot.width / 2 >= minX && lot.centerX - lot.width / 2 <= maxX
+            && lot.centerZ + lot.depth / 2 >= minZ && lot.centerZ - lot.depth / 2 <= maxZ) lots.push(lot);
+        }
+      }
+    }
+  }
+  return lots;
+}
+
 function isCityRoad(x: number, z: number): boolean {
   const localX = ((x % 64) + 64) % 64;
   const localZ = ((z % 64) + 64) % 64;
@@ -24,7 +45,7 @@ function isCityRoad(x: number, z: number): boolean {
   return streetX || streetZ;
 }
 
-function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
+export function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
   // Each 64x64 district gets four deterministic building plots around its roads.
   const districtX = Math.floor(x / 64);
   const districtZ = Math.floor(z / 64);
@@ -194,6 +215,23 @@ export class VoxelWorld {
   private bumpChunk(x: number, z: number): void {
     const key = `${x},${z}`;
     this.chunkVersions.set(key, (this.chunkVersions.get(key) ?? 0) + 1);
+  }
+
+
+  isArchitecturalCell(x: number, y: number, z: number): boolean {
+    if (y < 7) return false;
+    const startingBuildings = [
+      { x: 12, z: 13, w: 15, d: 13, h: 11 },
+      { x: 45, z: 13, w: 16, d: 13, h: 14 },
+      { x: 13, z: 46, w: 14, d: 15, h: 9 },
+      { x: 45, z: 45, w: 15, d: 14, h: 12 },
+    ];
+    for (const b of startingBuildings) {
+      if (Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2 && y <= 7 + b.h) return true;
+    }
+    if (Math.abs(x - 50) <= 1 && Math.abs(z - 29) <= 1 && y <= 20) return true;
+    const lot = cityLotAt(x, z, this.seed);
+    return Boolean(lot && y >= 6 && y <= 6 + lot.height);
   }
 
   surfaceY(x: number, z: number): number {
