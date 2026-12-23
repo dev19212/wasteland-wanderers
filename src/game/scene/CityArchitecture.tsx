@@ -28,7 +28,7 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
   const colors = ["#77766e", "#696a64", "#858078"];
   const pieces = useMemo(() => {
     const result: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
-    const baseY = 6;
+    const baseY = 7;
     // Concrete floor plates and the structural columns remain visible inside the ruined shell.
     for (let floor = 0; floor < floors; floor += 1) {
       const y = baseY + floor * 4;
@@ -129,10 +129,14 @@ function DistrictRoads({ districtX, districtZ }: { districtX: number; districtZ:
   const x = districtX * 64;
   const z = districtZ * 64;
   const strips = [
-    ...[1.5, 31.5, 62.5].map((offset) => ({ p: [x + 32, 6.025, z + offset] as [number, number, number], s: [64, 3] as [number, number] })),
-    ...[1.5, 31.5, 62.5].map((offset) => ({ p: [x + offset, 6.026, z + 32] as [number, number, number], s: [3, 64] as [number, number] })),
-    { p: [x + 32, 6.027, z + 31.5] as [number, number, number], s: [64, 8] as [number, number] },
-    { p: [x + 31.5, 6.028, z + 32] as [number, number, number], s: [8, 64] as [number, number] },
+    ...[1.5, 31.5, 62.5].map((offset, index) => ({
+      p: [x + 32, 7.025, z + offset] as [number, number, number],
+      s: [64, index === 1 ? 8 : 3] as [number, number],
+    })),
+    ...[1.5, 31.5, 62.5].map((offset, index) => ({
+      p: [x + offset, 7.026, z + 32] as [number, number, number],
+      s: [index === 1 ? 8 : 3, 64] as [number, number],
+    })),
   ];
   return (
     <group>
