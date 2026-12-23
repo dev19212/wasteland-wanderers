@@ -194,7 +194,7 @@ export class VoxelWorld {
     if (y < 0 || y >= WORLD_HEIGHT || x < 0 || z < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE) return;
 
     const key = this.blockKey(x, y, z);
-    if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) {
+    if (x >= 0 && z >= 0 && x < STARTING_AREA_SIZE && z < STARTING_AREA_SIZE) {
       this.data[this.index(x, y, z)] = block;
       this.edits.delete(key);
     } else {
