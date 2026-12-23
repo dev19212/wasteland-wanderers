@@ -14,14 +14,24 @@ function hash(x: number, z: number, seed = 0): number {
 type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
 const cityLotCache = new Map<string, CityLot>();
 
+// A connected street grid: a three-block-wide avenue through each district,
+// plus streets along district edges so neighbouring districts connect cleanly.
+function isCityRoad(x: number, z: number): boolean {
+  const localX = ((x % 64) + 64) % 64;
+  const localZ = ((z % 64) + 64) % 64;
+  const streetX = localX <= 2 || (localX >= 28 && localX <= 35) || localX >= 61;
+  const streetZ = localZ <= 2 || (localZ >= 28 && localZ <= 35) || localZ >= 61;
+  return streetX || streetZ;
+}
+
 function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
   // Each 64x64 district gets four deterministic building plots around its roads.
   const districtX = Math.floor(x / 64);
   const districtZ = Math.floor(z / 64);
   const localX = ((x % 64) + 64) % 64;
   const localZ = ((z % 64) + 64) % 64;
-  const centerX = districtX * 64 + (localX < 32 ? 14 : 50);
-  const centerZ = districtZ * 64 + (localZ < 32 ? 14 : 50);
+  const centerX = districtX * 64 + (localX < 32 ? 15 : 47);
+  const centerZ = districtZ * 64 + (localZ < 32 ? 15 : 47);
   if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) return null;
 
   const cacheKey = `${worldSeed}:${centerX}:${centerZ}`;
@@ -30,9 +40,9 @@ function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
     const lotSeed = Math.floor(hash(centerX, centerZ, worldSeed + 301) * 100000);
     lot = {
       centerX, centerZ,
-      width: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 4),
-      depth: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 4),
-      height: 6 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 8),
+      width: 15 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 8),
+      depth: 15 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 8),
+      height: 8 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 7),
       seed: lotSeed,
     };
     cityLotCache.set(cacheKey, lot);
@@ -50,10 +60,7 @@ export function terrainHeight(x: number, z: number, seed = 0): number {
     + (hash(Math.floor(x / 3), Math.floor(z / 3), seed) - 0.5) * 1.3;
   const inStartingRegion = x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE;
   const spawnFlatten = inStartingRegion ? Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8) : 0;
-  const road = inStartingRegion
-    ? Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1
-    : ((x % 64 + 64) % 64 >= 30 && (x % 64 + 64) % 64 <= 32)
-      || ((z % 64 + 64) % 64 >= 30 && (z % 64 + 64) % 64 <= 32);
+  const road = isCityRoad(x, z);
   if (road || spawnFlatten > 0.55 || cityLotAt(x, z, seed) !== null) return 6;
   return Math.max(3, Math.min(10, Math.round(6 + broad + detail)));
 }
@@ -142,9 +149,7 @@ export class VoxelWorld {
     }
 
     if (y <= top) {
-      const localX = ((x % 64) + 64) % 64;
-      const localZ = ((z % 64) + 64) % 64;
-      const road = (localX >= 30 && localX <= 32) || (localZ >= 30 && localZ <= 32);
+      const road = isCityRoad(x, z);
       if (y === top && road) return Block.Concrete;
       return y === top ? Block.Ash : Block.Dirt;
     }
@@ -220,7 +225,7 @@ export class VoxelWorld {
         const top = terrainHeight(x, z);
         for (let y = 0; y <= top; y += 1) {
           let block: BlockId = y === 0 ? Block.Bedrock : y === top ? Block.Ash : Block.Dirt;
-          const road = Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1;
+          const road = isCityRoad(x, z);
           if (road && y === top && hash(x, z, 8) > 0.14) block = Block.Concrete;
           this.data[this.index(x, y, z)] = block;
         }
@@ -228,10 +233,10 @@ export class VoxelWorld {
     }
 
     // A ruined urban district surrounds the safe, open spawn crossroads.
-    this.buildCityBuilding(12, 13, 10, 9, 8, 1);
-    this.buildCityBuilding(45, 13, 11, 9, 12, 2);
-    this.buildCityBuilding(13, 46, 9, 11, 6, 3);
-    this.buildCityBuilding(45, 45, 11, 10, 10, 4);
+    this.buildCityBuilding(12, 13, 15, 13, 11, 1);
+    this.buildCityBuilding(45, 13, 16, 13, 14, 2);
+    this.buildCityBuilding(13, 46, 14, 15, 9, 3);
+    this.buildCityBuilding(45, 45, 15, 14, 12, 4);
     this.buildTower(50, 29);
     this.buildStreetDebris();
 
