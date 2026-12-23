@@ -5,13 +5,13 @@ import { CHUNK_SIZE, VoxelWorld as World } from "../sim/world";
 import type { PlayerState } from "../sim/types";
 import { buildChunkGeometry } from "./voxelGeometry";
 
-const VIEW_DISTANCE_CHUNKS = 4;
+const VIEW_DISTANCE_CHUNKS = 3;
 
 function Chunk({ world, chunkX, chunkZ, material }: { world: World; chunkX: number; chunkZ: number; material: MeshStandardMaterial }) {
   const version = world.getChunkVersion(chunkX, chunkZ);
   const geometry = useMemo(() => buildChunkGeometry(world, chunkX, chunkZ), [world, chunkX, chunkZ, version]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={material} castShadow receiveShadow />;
+  return <mesh geometry={geometry} material={material} receiveShadow />;
 }
 
 export function VoxelWorld({ world, material, player }: { world: World; material: MeshStandardMaterial; player: PlayerState }) {
