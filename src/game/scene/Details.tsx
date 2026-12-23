@@ -180,7 +180,7 @@ export function Details({ world, player }: { world: VoxelWorld; player: PlayerSt
       positions[i * 3] = random(i, 1) * 64;
       const x = positions[i * 3];
       const z = random(i, 3) * 64;
-      positions[i * 3 + 1] = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12 ? 7 + random(i, 2) * 12 : -100;
+      positions[i * 3 + 1] = Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25 ? 7 + random(i, 2) * 12 : -100;
       positions[i * 3 + 2] = z;
     }
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
@@ -193,7 +193,7 @@ export function Details({ world, player }: { world: VoxelWorld; player: PlayerSt
       const x = 2 + random(i, 7) * 60;
       const z = 2 + random(i, 8) * 60;
       const y = world.surfaceY(Math.floor(x), Math.floor(z));
-      const nearby = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12;
+      const nearby = Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25;
       dummy.position.set(x, y + 0.07, z);
       dummy.rotation.set(random(i, 9), random(i, 10) * Math.PI, random(i, 11));
       const scale = 0.08 + random(i, 12) * 0.2;
@@ -206,7 +206,7 @@ export function Details({ world, player }: { world: VoxelWorld; player: PlayerSt
       const x = 2 + random(i, 17) * 60;
       const z = 2 + random(i, 18) * 60;
       const y = world.surfaceY(Math.floor(x), Math.floor(z));
-      const nearby = Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12;
+      const nearby = Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25;
       dummy.position.set(x, y + 0.2, z);
       dummy.rotation.set(0, random(i, 19) * Math.PI, (random(i, 20) - 0.5) * 0.25);
       const scale = 0.5 + random(i, 21) * 0.7;
@@ -232,10 +232,10 @@ export function Details({ world, player }: { world: VoxelWorld; player: PlayerSt
         <meshStandardMaterial color="#777344" roughness={1} flatShading />
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
-      {PICKUP_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z }) => (
+      {PICKUP_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25).map(({ x, z }) => (
         <RustedPickup key={`pickup-${x}-${z}`} position={[x, world.surfaceY(x, z), z]} />
       ))}
-      {FENCE_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z, length, rotation }) => (
+      {FENCE_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25).map(({ x, z, length, rotation }) => (
         <IndustrialFence
           key={`fence-${x}-${z}`}
           position={[x, world.surfaceY(x, z), z]}
@@ -243,7 +243,7 @@ export function Details({ world, player }: { world: VoxelWorld; player: PlayerSt
           rotation={rotation}
         />
       ))}
-      {BARREL_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 12 && Math.abs(z - center.z) <= 12).map(({ x, z, rotation }) => (
+      {BARREL_PLACEMENTS.filter(({ x, z }) => Math.abs(x - center.x) <= 25 && Math.abs(z - center.z) <= 25).map(({ x, z, rotation }) => (
         <RustedBarrel
           key={`barrel-${x}-${z}`}
           position={[x, world.surfaceY(x, z) + 0.48, z]}
