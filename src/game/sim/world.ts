@@ -4,7 +4,7 @@ import { isSolid } from "./blocks";
 export const WORLD_SIZE = 1000;
 export const STARTING_AREA_SIZE = 64;
 export const WORLD_HEIGHT = 28;
-export const CHUNK_SIZE = 8;
+export const CHUNK_SIZE = 10;
 export const DEFAULT_WORLD_SEED = 73129;
 
 function hash(x: number, z: number, seed = 0): number {
