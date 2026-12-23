@@ -50,7 +50,7 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
           <mesh position={[0, 0.36, 0.88]} castShadow>
-            <boxGeometry args={[0.13, 1.05, 0.13]} />
+            <boxGeometry args={[0.13, 0.72, 0.13]} />
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
         </group>
