@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, Object3D, Points, PointsMaterial } from "three";
+import { BARREL_PLACEMENTS, FENCE_PLACEMENTS, PICKUP_PLACEMENTS } from "../sim/staticProps";
 import { Block } from "../sim/types";
 import type { VoxelWorld } from "../sim/world";
 
@@ -220,11 +221,24 @@ export function Details({ world }: { world: VoxelWorld }) {
         <meshStandardMaterial color="#777344" roughness={1} flatShading />
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
-      <RustedPickup position={[23, world.surfaceY(23, 32), 32]} />
-      <IndustrialFence position={[27, world.surfaceY(27, 12), 12]} length={8} rotation={Math.PI / 2} />
-      <IndustrialFence position={[37, world.surfaceY(37, 48), 48]} length={7} rotation={Math.PI / 2} />
-      <RustedBarrel position={[29, world.surfaceY(29, 29) + 0.48, 29]} rotation={0.08} />
-      <RustedBarrel position={[35, world.surfaceY(35, 36) + 0.48, 36]} rotation={-0.12} />
+      {PICKUP_PLACEMENTS.map(({ x, z }) => (
+        <RustedPickup key={`pickup-${x}-${z}`} position={[x, world.surfaceY(x, z), z]} />
+      ))}
+      {FENCE_PLACEMENTS.map(({ x, z, length, rotation }) => (
+        <IndustrialFence
+          key={`fence-${x}-${z}`}
+          position={[x, world.surfaceY(x, z), z]}
+          length={length}
+          rotation={rotation}
+        />
+      ))}
+      {BARREL_PLACEMENTS.map(({ x, z, rotation }) => (
+        <RustedBarrel
+          key={`barrel-${x}-${z}`}
+          position={[x, world.surfaceY(x, z) + 0.48, z]}
+          rotation={rotation}
+        />
+      ))}
       <mesh position={[32.5, 7.02, 32.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[4.6, 3.2]} />
         <meshStandardMaterial color="#4e4a3e" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
