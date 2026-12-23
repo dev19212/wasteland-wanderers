@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyInput } from "./types";
 import { createPlayer, stepPlayer } from "./player";
-import { VoxelWorld } from "./world";
+import { CHUNK_SIZE, VoxelWorld, terrainHeight } from "./world";
+import { Block } from "./types";
 
 describe("first-person movement", () => {
   it("moves W toward where the camera faces", () => {
@@ -36,5 +37,21 @@ describe("first-person movement", () => {
     for (let i = 0; i < 180; i += 1) stepPlayer(player, emptyInput(), world, 1 / 60);
     expect(player.grounded).toBe(true);
     expect(player.position.y).toBeGreaterThan(5);
+  });
+  it("generates matching terrain in distant and negative chunks", () => {
+    const first = new VoxelWorld(1234);
+    const second = new VoxelWorld(1234);
+    const y = terrainHeight(160, -96, 1234);
+    expect(first.get(160, y, -96)).toBe(Block.Ash);
+    expect(second.get(160, y, -96)).toBe(first.get(160, y, -96));
+    const negativeY = terrainHeight(-CHUNK_SIZE, 0, 1234);
+    expect(first.get(-CHUNK_SIZE, negativeY, 0)).toBe(Block.Ash);
+  });
+
+  it("keeps player edits in distant chunks", () => {
+    const world = new VoxelWorld(42);
+    world.set(-35, 12, 81, Block.Wood);
+    expect(world.get(-35, 12, 81)).toBe(Block.Wood);
+    expect(world.getChunkVersion(-3, 5)).toBeGreaterThan(0);
   });
 });

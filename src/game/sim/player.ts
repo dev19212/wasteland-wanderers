@@ -68,6 +68,4 @@ export function stepPlayer(player: PlayerState, input: InputState, world: VoxelW
     if (player.velocityY < 0) player.grounded = true;
     player.velocityY = 0;
   }
-  player.position.x = Math.max(0.4, Math.min(world.size - 0.4, player.position.x));
-  player.position.z = Math.max(0.4, Math.min(world.size - 0.4, player.position.z));
 }

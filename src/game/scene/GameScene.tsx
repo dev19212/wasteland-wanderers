@@ -39,7 +39,7 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
         <Lightformer color="#99aaa5" intensity={2} position={[-15, 6, 0]} rotation-y={Math.PI / 2} scale={[30, 16, 1]} />
       </Environment>
       <GameStepper game={game} audio={audio} />
-      <VoxelWorld world={game.world} material={material} />
+      <VoxelWorld world={game.world} material={material} player={game.player} />
       <Details world={game.world} />
       <Enemies game={game} />
       <TargetOutline game={game} />

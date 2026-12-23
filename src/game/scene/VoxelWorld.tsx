@@ -1,25 +1,47 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import type { MeshStandardMaterial, Texture } from "three";
 import { CHUNK_SIZE, VoxelWorld as World } from "../sim/world";
+import type { PlayerState } from "../sim/types";
 import { buildChunkGeometry } from "./voxelGeometry";
 
+const VIEW_DISTANCE_CHUNKS = 4;
+
 function Chunk({ world, chunkX, chunkZ, material }: { world: World; chunkX: number; chunkZ: number; material: MeshStandardMaterial }) {
-  const chunksPerSide = world.size / CHUNK_SIZE;
-  const version = world.chunkVersions[chunkX + chunkZ * chunksPerSide] ?? 0;
+  const version = world.getChunkVersion(chunkX, chunkZ);
   const geometry = useMemo(() => buildChunkGeometry(world, chunkX, chunkZ), [world, chunkX, chunkZ, version]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} material={material} castShadow receiveShadow />;
 }
 
-export function VoxelWorld({ world, material }: { world: World; material: MeshStandardMaterial }) {
-  const chunksPerSide = world.size / CHUNK_SIZE;
-  const chunks = Array.from({ length: chunksPerSide * chunksPerSide }, (_, index) => ({
-    x: index % chunksPerSide,
-    z: Math.floor(index / chunksPerSide),
+export function VoxelWorld({ world, material, player }: { world: World; material: MeshStandardMaterial; player: PlayerState }) {
+  const [center, setCenter] = useState(() => ({
+    x: Math.floor(player.position.x / CHUNK_SIZE),
+    z: Math.floor(player.position.z / CHUNK_SIZE),
   }));
+
+  // Only update the visible chunk list when the player crosses a chunk boundary.
+  useFrame(() => {
+    const x = Math.floor(player.position.x / CHUNK_SIZE);
+    const z = Math.floor(player.position.z / CHUNK_SIZE);
+    setCenter((current) => current.x === x && current.z === z ? current : { x, z });
+  });
+
+  const chunks = useMemo(() => {
+    const visible = [];
+    for (let z = center.z - VIEW_DISTANCE_CHUNKS; z <= center.z + VIEW_DISTANCE_CHUNKS; z += 1) {
+      for (let x = center.x - VIEW_DISTANCE_CHUNKS; x <= center.x + VIEW_DISTANCE_CHUNKS; x += 1) {
+        visible.push({ x, z });
+      }
+    }
+    return visible;
+  }, [center]);
+
   return (
     <group>
-      {chunks.map((chunk) => <Chunk key={`${chunk.x}-${chunk.z}`} world={world} chunkX={chunk.x} chunkZ={chunk.z} material={material} />)}
+      {chunks.map((chunk) => (
+        <Chunk key={`${chunk.x},${chunk.z}`} world={world} chunkX={chunk.x} chunkZ={chunk.z} material={material} />
+      ))}
     </group>
   );
 }
