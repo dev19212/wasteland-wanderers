@@ -42,7 +42,7 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
       <GameStepper game={game} audio={audio} />
       <VoxelWorld world={game.world} material={material} player={game.player} />
       <CityArchitecture world={game.world} player={game.player} />
-      <Details world={game.world} />
+      <Details world={game.world} player={game.player} />
       <Enemies game={game} />
       <TargetOutline game={game} />
       <EffectComposer multisampling={0}>
