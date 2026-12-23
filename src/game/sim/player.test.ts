@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyInput } from "./types";
 import { createPlayer, stepPlayer } from "./player";
-import { VoxelWorld } from "./world";
+import { CHUNK_SIZE, VoxelWorld, terrainHeight } from "./world";
+import { Block } from "./types";
 
 describe("first-person movement", () => {
   it("moves W toward where the camera faces", () => {
