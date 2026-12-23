@@ -59,13 +59,9 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
         <boxGeometry args={[2.35, 0.12, 1.9]} />
         <meshStandardMaterial color="#4c3429" roughness={1} />
       </mesh>
-      <mesh position={[1.35, 2.28, 0]} rotation={[0, 0, -0.28]}>
+      <mesh position={[1.22, 2.28, 0]} rotation={[0, 0, -0.28]}>
         <boxGeometry args={[0.07, 0.72, 1.45]} />
         <meshStandardMaterial color="#28383a" transparent opacity={0.48} roughness={0.2} metalness={0.25} />
-      </mesh>
-      <mesh position={[-0.98, 2.12, -0.48]} rotation={[0, 0, 0.12]}>
-        <boxGeometry args={[0.75, 0.68, 0.045]} />
-        <meshStandardMaterial color="#26383a" transparent opacity={0.35} />
       </mesh>
       {/* Four detailed tyres, hubs and rusted bumpers */}
       {[-2.05, 2.05].flatMap((x) => [-0.98, 0.98].map((z) => (
@@ -74,7 +70,7 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
             <cylinderGeometry args={[0.48, 0.48, 0.28, 12]} />
             <meshStandardMaterial color="#171918" roughness={1} />
           </mesh>
-          <mesh position={[0, 0, z > 0 ? 0.15 : -0.15]}>
+          <mesh position={[0, z > 0 ? 0.15 : -0.15, 0]}>
             <cylinderGeometry args={[0.23, 0.23, 0.035, 10]} />
             <meshStandardMaterial color="#8a755e" metalness={0.65} roughness={0.65} />
           </mesh>
