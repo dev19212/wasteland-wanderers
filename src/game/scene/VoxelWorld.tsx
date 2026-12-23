@@ -5,7 +5,8 @@ import { CHUNK_SIZE, VoxelWorld as World } from "../sim/world";
 import type { PlayerState } from "../sim/types";
 import { buildChunkGeometry } from "./voxelGeometry";
 
-const VIEW_DISTANCE_CHUNKS = 3;
+// Three 8x8 chunks form a 24x24 block loading window.
+const VIEW_DISTANCE_CHUNKS = 1;
 
 function Chunk({ world, chunkX, chunkZ, material }: { world: World; chunkX: number; chunkZ: number; material: MeshStandardMaterial }) {
   const version = world.getChunkVersion(chunkX, chunkZ);
