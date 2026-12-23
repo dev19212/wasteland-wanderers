@@ -19,10 +19,10 @@ const cityLotCache = new Map<string, CityLot>();
 
 export function getCityLotsInBounds(minX: number, maxX: number, minZ: number, maxZ: number, seed: number): CityLot[] {
   const lots: CityLot[] = [];
-  const minDistrictX = Math.floor(minX / 64) - 1;
-  const maxDistrictX = Math.floor(maxX / 64) + 1;
-  const minDistrictZ = Math.floor(minZ / 64) - 1;
-  const maxDistrictZ = Math.floor(maxZ / 64) + 1;
+  const minDistrictX = Math.floor(minX / 64);
+  const maxDistrictX = Math.floor((maxX - 1) / 64);
+  const minDistrictZ = Math.floor(minZ / 64);
+  const maxDistrictZ = Math.floor((maxZ - 1) / 64);
   for (let dz = minDistrictZ; dz <= maxDistrictZ; dz += 1) {
     for (let dx = minDistrictX; dx <= maxDistrictX; dx += 1) {
       for (const localX of [15, 47]) {
