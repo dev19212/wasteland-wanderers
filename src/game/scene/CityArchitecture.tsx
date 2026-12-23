@@ -24,7 +24,7 @@ function Concrete({ position, size, color = "#77766e" }: {
 function RuinedBuilding({ lot }: { lot: CityLot }) {
   const minX = lot.centerX - lot.width / 2;
   const minZ = lot.centerZ - lot.depth / 2;
-  const floors = Math.max(2, Math.floor(lot.height / 4));
+  const floors = Math.max(2, Math.ceil(lot.height / 4));
   const colors = ["#77766e", "#696a64", "#858078"];
   const pieces = useMemo(() => {
     const result: Array<{ p: [number, number, number]; s: [number, number, number]; c: string }> = [];
@@ -32,24 +32,27 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
     // Concrete floor plates and the structural columns remain visible inside the ruined shell.
     for (let floor = 0; floor < floors; floor += 1) {
       const y = baseY + floor * 4;
+      const floorHeight = Math.min(4, lot.height - floor * 4);
       result.push({ p: [lot.centerX, y + 0.12, lot.centerZ], s: [lot.width, 0.24, lot.depth], c: "#575850" });
-      const top = y + 3.65;
+      const top = y + floorHeight - 0.25;
+      const columnHeight = Math.max(0.55, floorHeight - 0.5);
+      const columnCenter = y + columnHeight / 2;
       for (let x = 0; x <= lot.width; x += 3) {
         const px = minX + Math.min(x, lot.width);
         if (sample(px, floor, lot.seed) > 0.18) {
-          result.push({ p: [px, y + 1.8, minZ], s: [0.24, 3.6, 0.3], c: colors[Math.floor(sample(px, floor, lot.seed + 2) * colors.length)] });
+          result.push({ p: [px, columnCenter, minZ], s: [0.24, columnHeight, 0.3], c: colors[Math.floor(sample(px, floor, lot.seed + 2) * colors.length)] });
         }
         if (sample(px, floor, lot.seed + 4) > 0.2) {
-          result.push({ p: [px, y + 1.8, minZ + lot.depth], s: [0.24, 3.6, 0.3], c: colors[Math.floor(sample(px, floor, lot.seed + 5) * colors.length)] });
+          result.push({ p: [px, columnCenter, minZ + lot.depth], s: [0.24, columnHeight, 0.3], c: colors[Math.floor(sample(px, floor, lot.seed + 5) * colors.length)] });
         }
       }
       for (let z = 0; z <= lot.depth; z += 3) {
         const pz = minZ + Math.min(z, lot.depth);
         if (sample(pz, floor, lot.seed + 6) > 0.2) {
-          result.push({ p: [minX, y + 1.8, pz], s: [0.3, 3.6, 0.24], c: "#73736b" });
+          result.push({ p: [minX, columnCenter, pz], s: [0.3, columnHeight, 0.24], c: "#73736b" });
         }
         if (sample(pz, floor, lot.seed + 7) > 0.2) {
-          result.push({ p: [minX + lot.width, y + 1.8, pz], s: [0.3, 3.6, 0.24], c: "#666860" });
+          result.push({ p: [minX + lot.width, columnCenter, pz], s: [0.3, columnHeight, 0.24], c: "#666860" });
         }
       }
       // Broken horizontal lintels create irregular window openings rather than solid cube walls.
@@ -67,7 +70,7 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
       }
     }
     // Collapsed roof fragments, kept sparse so the buildings stay open and explorable.
-    const roofY = baseY + floors * 4;
+    const roofY = baseY + lot.height;
     for (let i = 0; i < 9; i += 1) {
       if (sample(i, lot.seed, 13) > 0.36) {
         const x = minX + 1 + sample(i, lot.seed, 14) * (lot.width - 2);
@@ -89,6 +92,7 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
       {/* Dark recessed window glass makes each facade read as a real building. */}
       {Array.from({ length: floors }, (_, floor) =>
         Array.from({ length: Math.max(1, Math.floor(lot.width / 4) - 1) }, (_, index) => {
+          if (floor * 4 + 2 >= lot.height) return null;
           const x = minX + 3 + index * 4;
           const y = 7.7 + floor * 4;
           return sample(x, floor, lot.seed + 30) > 0.28 ? (
@@ -101,6 +105,7 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
       )}
       {Array.from({ length: floors }, (_, floor) =>
         Array.from({ length: Math.max(1, Math.floor(lot.depth / 4) - 1) }, (_, index) => {
+          if (floor * 4 + 2 >= lot.height) return null;
           const z = minZ + 3 + index * 4;
           const y = 7.7 + floor * 4;
           return sample(z, floor, lot.seed + 40) > 0.34 ? (
