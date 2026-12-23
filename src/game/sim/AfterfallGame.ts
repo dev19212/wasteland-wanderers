@@ -1,6 +1,6 @@
 import { blockDefinition, HOTBAR, isSolid } from "./blocks";
 import { canCraft, RECIPES, spendRecipe } from "./crafting";
-import { createPlayer, stepPlayer } from "./player";
+import { createPlayer, isBlockedByStaticProps, stepPlayer } from "./player";
 import { Block, emptyInput, type BlockTarget, type EnemyState, type GameEvent, type GameMode, type GameSnapshot, type InputState, type Inventory, type Vec3 } from "./types";
 import { VoxelWorld } from "./world";
 
@@ -290,10 +290,25 @@ export class AfterfallGame {
         const step = ENEMY_SPEED * dt;
         const nextX = enemy.position.x + (dx / distance) * step;
         const nextZ = enemy.position.z + (dz / distance) * step;
+        const enemyRadius = 0.34;
+        const enemyHeight = 1.9;
+
+        // Move each horizontal axis independently so zombies slide along props
+        // instead of getting stuck when they approach a fence or vehicle corner.
+        const xCandidate = { ...enemy.position, x: nextX };
         const groundX = this.world.surfaceY(Math.floor(nextX), Math.floor(enemy.position.z));
+        if (
+          Math.abs(groundX - enemy.position.y) <= 1.05
+          && !isBlockedByStaticProps(this.world, xCandidate, enemyRadius, enemyHeight)
+        ) enemy.position.x = nextX;
+
+        const zCandidate = { ...enemy.position, z: nextZ };
         const groundZ = this.world.surfaceY(Math.floor(enemy.position.x), Math.floor(nextZ));
-        if (Math.abs(groundX - enemy.position.y) <= 1.05) enemy.position.x = nextX;
-        if (Math.abs(groundZ - enemy.position.y) <= 1.05) enemy.position.z = nextZ;
+        if (
+          Math.abs(groundZ - enemy.position.y) <= 1.05
+          && !isBlockedByStaticProps(this.world, zCandidate, enemyRadius, enemyHeight)
+        ) enemy.position.z = nextZ;
+
         const ground = this.world.surfaceY(Math.floor(enemy.position.x), Math.floor(enemy.position.z));
         enemy.position.y += (ground - enemy.position.y) * Math.min(1, dt * 10);
       } else if (enemy.attackCooldown <= 0) {
