@@ -120,51 +120,37 @@ function RuinedBuilding({ lot }: { lot: CityLot }) {
   );
 }
 
-function StartingBuildings() {
+function StartingBuildings({ center }: { center: { x: number; z: number } }) {
   const lots: CityLot[] = [
     { centerX: 12, centerZ: 13, width: 15, depth: 13, height: 11, seed: 1 },
     { centerX: 45, centerZ: 13, width: 16, depth: 13, height: 14, seed: 2 },
     { centerX: 13, centerZ: 46, width: 14, depth: 15, height: 9, seed: 3 },
     { centerX: 45, centerZ: 45, width: 15, depth: 14, height: 12, seed: 4 },
   ];
+  const minX = center.x - 12;
+  const maxX = center.x + 12;
+  const minZ = center.z - 12;
+  const maxZ = center.z + 12;
+  const nearby = lots.filter((lot) =>
+    lot.centerX + lot.width / 2 >= minX && lot.centerX - lot.width / 2 <= maxX
+    && lot.centerZ + lot.depth / 2 >= minZ && lot.centerZ - lot.depth / 2 <= maxZ
+  );
+  const towerNearby = center.x >= 36 && center.x <= 64 && center.z >= 15 && center.z <= 43;
   return (
     <>
-      {lots.map((lot) => <RuinedBuilding key={lot.seed} lot={lot} />)}
-      <group position={[50, 7, 29]}>
-        {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
-          <Concrete key={`${x}-${z}`} position={[x, 6.2, z]} size={[0.38, 12.4, 0.38]} color="#514f49" />
-        )))}
-        <Concrete position={[0, 4, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
-        <Concrete position={[0, 8, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
-        <Concrete position={[0, 11.8, 0]} size={[3.2, 0.3, 0.3]} color="#625c52" />
-        <Concrete position={[0, 12.8, 0]} size={[0.65, 0.4, 0.65]} color="#85583b" />
-      </group>
+      {nearby.map((lot) => <RuinedBuilding key={lot.seed} lot={lot} />)}
+      {towerNearby ? (
+        <group position={[50, 7, 29]}>
+          {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+            <Concrete key={`${x}-${z}`} position={[x, 6.2, z]} size={[0.38, 12.4, 0.38]} color="#514f49" />
+          )))}
+          <Concrete position={[0, 4, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
+          <Concrete position={[0, 8, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
+          <Concrete position={[0, 11.8, 0]} size={[3.2, 0.3, 0.3]} color="#625c52" />
+          <Concrete position={[0, 12.8, 0]} size={[0.65, 0.4, 0.65]} color="#85583b" />
+        </group>
+      ) : null}
     </>
-  );
-}
-
-function DistrictRoads({ districtX, districtZ }: { districtX: number; districtZ: number }) {
-  const x = districtX * 64;
-  const z = districtZ * 64;
-  const strips = [
-    ...[1.5, 31.5, 62.5].map((offset, index) => ({
-      p: [x + 32, 7.025, z + offset] as [number, number, number],
-      s: [64, index === 1 ? 8 : 3] as [number, number],
-    })),
-    ...[1.5, 31.5, 62.5].map((offset, index) => ({
-      p: [x + offset, 7.026, z + 32] as [number, number, number],
-      s: [index === 1 ? 8 : 3, 64] as [number, number],
-    })),
-  ];
-  return (
-    <group>
-      {strips.map((strip, i) => (
-        <mesh key={i} position={strip.p} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={strip.s} />
-          <meshStandardMaterial color={i % 2 === 0 ? "#353936" : "#3c403d"} roughness={1} />
-        </mesh>
-      ))}
-    </group>
   );
 }
 
@@ -182,7 +168,7 @@ export function CityArchitecture({ world, player }: { world: VoxelWorld; player:
   const inStartingArea = center.x >= -12 && center.z >= -12 && center.x <= 76 && center.z <= 76;
   return (
     <group>
-      {inStartingArea ? <StartingBuildings /> : null}
+      {inStartingArea ? <StartingBuildings center={center} /> : null}
       {lots.map((lot) => <RuinedBuilding key={`${lot.centerX},${lot.centerZ}`} lot={lot} />)}
     </group>
   );
