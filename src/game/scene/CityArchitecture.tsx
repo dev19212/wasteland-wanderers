@@ -122,7 +122,20 @@ function StartingBuildings() {
     { centerX: 13, centerZ: 46, width: 14, depth: 15, height: 9, seed: 3 },
     { centerX: 45, centerZ: 45, width: 15, depth: 14, height: 12, seed: 4 },
   ];
-  return <>{lots.map((lot) => <RuinedBuilding key={lot.seed} lot={lot} />)}</>;
+  return (
+    <>
+      {lots.map((lot) => <RuinedBuilding key={lot.seed} lot={lot} />)}
+      <group position={[50, 7, 29]}>
+        {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+          <Concrete key={`${x}-${z}`} position={[x, 6.2, z]} size={[0.38, 12.4, 0.38]} color="#514f49" />
+        )))}
+        <Concrete position={[0, 4, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
+        <Concrete position={[0, 8, 0]} size={[3.2, 0.32, 0.32]} color="#665f54" />
+        <Concrete position={[0, 11.8, 0]} size={[3.2, 0.3, 0.3]} color="#625c52" />
+        <Concrete position={[0, 12.8, 0]} size={[0.65, 0.4, 0.65]} color="#85583b" />
+      </group>
+    </>
+  );
 }
 
 function DistrictRoads({ districtX, districtZ }: { districtX: number; districtZ: number }) {
