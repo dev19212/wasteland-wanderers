@@ -4,60 +4,115 @@ import { isSolid } from "./blocks";
 export const WORLD_SIZE = 64;
 export const WORLD_HEIGHT = 28;
 export const CHUNK_SIZE = 16;
+export const DEFAULT_WORLD_SEED = 73129;
 
 function hash(x: number, z: number, seed = 0): number {
   const value = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453;
   return value - Math.floor(value);
 }
 
-export function terrainHeight(x: number, z: number): number {
+/** The original terrain formula is retained so the starting region stays familiar. */
+export function terrainHeight(x: number, z: number, seed = 0): number {
   const broad = Math.sin(x * 0.16) * 1.2 + Math.cos(z * 0.13) * 1.1;
-  const detail = Math.sin((x + z) * 0.39) * 0.55 + (hash(Math.floor(x / 3), Math.floor(z / 3)) - 0.5) * 1.3;
-  const spawnFlatten = Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8);
-  const road = Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1;
+  const detail = Math.sin((x + z) * 0.39) * 0.55
+    + (hash(Math.floor(x / 3), Math.floor(z / 3), seed) - 0.5) * 1.3;
+  const inStartingRegion = x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE;
+  const spawnFlatten = inStartingRegion ? Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8) : 0;
+  const road = inStartingRegion && (Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1);
   if (road || spawnFlatten > 0.55) return 6;
   return Math.max(3, Math.min(10, Math.round(6 + broad + detail)));
 }
 
 export class VoxelWorld {
-  readonly size = WORLD_SIZE;
+  /** Infinite worlds have no outer X/Z boundary. */
+  readonly size = Number.POSITIVE_INFINITY;
   readonly height = WORLD_HEIGHT;
+  /** The original 64x64 starting area is kept intact. */
   readonly data = new Uint8Array(WORLD_SIZE * WORLD_HEIGHT * WORLD_SIZE);
-  readonly chunkVersions = new Uint32Array((WORLD_SIZE / CHUNK_SIZE) ** 2);
+  /** Chunk versions are keyed by their world-space chunk coordinates. */
+  readonly chunkVersions = new Map<string, number>();
+  readonly seed: number;
   version = 0;
 
-  constructor() {
-    this.generate();
+  private readonly edits = new Map<string, BlockId>();
+
+  constructor(seed = DEFAULT_WORLD_SEED) {
+    this.seed = seed;
+    this.generateStartingArea();
   }
 
   private index(x: number, y: number, z: number): number {
     return x + WORLD_SIZE * (z + WORLD_SIZE * y);
   }
 
+  private blockKey(x: number, y: number, z: number): string {
+    return `${x},${y},${z}`;
+  }
+
+  getChunkVersion(chunkX: number, chunkZ: number): number {
+    return this.chunkVersions.get(`${chunkX},${chunkZ}`) ?? 0;
+  }
+
   get(x: number, y: number, z: number): BlockId {
     if (y >= WORLD_HEIGHT) return Block.Air;
-    if (x < 0 || z < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE || y < 0) return Block.Bedrock;
-    return (this.data[this.index(x, y, z)] ?? Block.Air) as BlockId;
+    if (y < 0) return Block.Bedrock;
+
+    const key = this.blockKey(x, y, z);
+    const edited = this.edits.get(key);
+    if (edited !== undefined) return edited;
+
+    if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) {
+      return (this.data[this.index(x, y, z)] ?? Block.Air) as BlockId;
+    }
+
+    return this.generateBlock(x, y, z);
+  }
+
+  private generateBlock(x: number, y: number, z: number): BlockId {
+    const top = terrainHeight(x, z, this.seed);
+    if (y === 0) return Block.Bedrock;
+    if (y <= top) return y === top ? Block.Ash : Block.Dirt;
+
+    // Sparse, deterministic salvage and dead scrub make distant chunks feel varied.
+    const roll = hash(x, z, this.seed + 41);
+    if (y === top + 1) {
+      if (roll > 0.994) return Block.Crate;
+      if (roll > 0.975) return Block.Scrap;
+      if (roll > 0.935) return Block.Fiber;
+      if (roll > 0.895) return Block.Wood;
+    }
+    if (y === top + 2 && roll > 0.895 && roll <= 0.935) return Block.Wood;
+    if (y === top + 3 && roll > 0.895 && roll <= 0.915) return Block.Wood;
+    return Block.Air;
   }
 
   set(x: number, y: number, z: number, block: BlockId): void {
-    if (x < 0 || z < 0 || y < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE || y >= WORLD_HEIGHT) return;
-    this.data[this.index(x, y, z)] = block;
+    if (y < 0 || y >= WORLD_HEIGHT) return;
+
+    const key = this.blockKey(x, y, z);
+    if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) {
+      this.data[this.index(x, y, z)] = block;
+      this.edits.delete(key);
+    } else {
+      this.edits.set(key, block);
+    }
+
     this.version += 1;
     const chunkX = Math.floor(x / CHUNK_SIZE);
     const chunkZ = Math.floor(z / CHUNK_SIZE);
     this.bumpChunk(chunkX, chunkZ);
-    if (x % CHUNK_SIZE === 0) this.bumpChunk(chunkX - 1, chunkZ);
-    if (x % CHUNK_SIZE === CHUNK_SIZE - 1) this.bumpChunk(chunkX + 1, chunkZ);
-    if (z % CHUNK_SIZE === 0) this.bumpChunk(chunkX, chunkZ - 1);
-    if (z % CHUNK_SIZE === CHUNK_SIZE - 1) this.bumpChunk(chunkX, chunkZ + 1);
+
+    const localX = ((x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    const localZ = ((z % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    if (localX === 0) this.bumpChunk(chunkX - 1, chunkZ);
+    if (localX === CHUNK_SIZE - 1) this.bumpChunk(chunkX + 1, chunkZ);
+    if (localZ === 0) this.bumpChunk(chunkX, chunkZ - 1);
+    if (localZ === CHUNK_SIZE - 1) this.bumpChunk(chunkX, chunkZ + 1);
   }
 
   private bumpChunk(x: number, z: number): void {
-    const width = WORLD_SIZE / CHUNK_SIZE;
-    if (x < 0 || z < 0 || x >= width || z >= width) return;
-    const index = x + z * width;
-    this.chunkVersions[index] = (this.chunkVersions[index] ?? 0) + 1;
+    const key = `${x},${z}`;
+    this.chunkVersions.set(key, (this.chunkVersions.get(key) ?? 0) + 1);
   }
 
   surfaceY(x: number, z: number): number {
@@ -83,7 +138,7 @@ export class VoxelWorld {
     return null;
   }
 
-  private generate(): void {
+  private generateStartingArea(): void {
     for (let z = 0; z < WORLD_SIZE; z += 1) {
       for (let x = 0; x < WORLD_SIZE; x += 1) {
         const top = terrainHeight(x, z);
@@ -96,6 +151,7 @@ export class VoxelWorld {
       }
     }
 
+    // Keep the original spawn landmarks and nearby points of interest.
     this.buildRuin(12, 13, 9, 8, 5);
     this.buildRuin(45, 13, 10, 7, 7);
     this.buildRuin(13, 46, 8, 10, 4);
@@ -129,8 +185,13 @@ export class VoxelWorld {
       const z = 2 + Math.floor(hash(i, 37, 5) * 60);
       if (hash(i, 41, 7) > 0.62) this.data[this.index(x, this.surfaceY(x, z), z)] = Block.Scrap;
     }
+
     this.version += 1;
-    this.chunkVersions.fill(1);
+    for (let z = 0; z < WORLD_SIZE / CHUNK_SIZE; z += 1) {
+      for (let x = 0; x < WORLD_SIZE / CHUNK_SIZE; x += 1) {
+        this.chunkVersions.set(`${x},${z}`, 1);
+      }
+    }
   }
 
   private buildRuin(cx: number, cz: number, width: number, depth: number, height: number): void {
