@@ -149,7 +149,7 @@ function RustedBarrel({ position, rotation = 0 }: { position: [number, number, n
         <meshStandardMaterial color="#70432f" roughness={0.86} metalness={0.48} />
       </mesh>
       {[ -0.25, 0.25 ].map((y) => (
-        <mesh key={y} position={[0, y, 0]}>
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.385, 0.035, 5, 12]} />
           <meshStandardMaterial color="#3f4140" metalness={0.8} roughness={0.7} />
         </mesh>
