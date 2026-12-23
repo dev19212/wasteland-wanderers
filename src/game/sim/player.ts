@@ -32,42 +32,52 @@ export function createPlayer(world: VoxelWorld): PlayerState {
 
 type StaticCollider = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
 
-function overlapsPlayer(position: Vec3, collider: StaticCollider): boolean {
-  return position.x + RADIUS > collider.minX
-    && position.x - RADIUS < collider.maxX
-    && position.y + HEIGHT > collider.minY
-    && position.y < collider.maxY
-    && position.z + RADIUS > collider.minZ
-    && position.z - RADIUS < collider.maxZ;
+function overlapsCapsule(position: Vec3, radius: number, height: number, collider: StaticCollider): boolean {
+  const closestX = Math.max(collider.minX, Math.min(position.x, collider.maxX));
+  const closestZ = Math.max(collider.minZ, Math.min(position.z, collider.maxZ));
+  const dx = position.x - closestX;
+  const dz = position.z - closestZ;
+  return dx * dx + dz * dz < radius * radius
+    && position.y + height > collider.minY
+    && position.y < collider.maxY;
 }
 
 const staticColliderCache = new WeakMap<VoxelWorld, StaticCollider[]>();
 
-function collidesWithStaticProps(world: VoxelWorld, position: Vec3): boolean {
-  let colliders = staticColliderCache.get(world);
-  if (!colliders) {
-    const truckY = world.surfaceY(23, 32);
-    const fenceOneY = world.surfaceY(27, 12);
-    const fenceTwoY = world.surfaceY(37, 48);
-    const barrelOneY = world.surfaceY(29, 29);
-    const barrelTwoY = world.surfaceY(35, 36);
-    colliders = [
-    // Pickup: approximately 6.5 long, 2.2 wide and 2.5 high.
-    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.75, minZ: 30.9, maxZ: 33.1 },
-    // Fence panels are short 8- and 7-unit sections, aligned along the Z axis.
-    { minX: 26.82, maxX: 27.18, minY: fenceOneY, maxY: fenceOneY + 1.9, minZ: 7.9, maxZ: 16.1 },
-    { minX: 36.82, maxX: 37.18, minY: fenceTwoY, maxY: fenceTwoY + 1.9, minZ: 44.4, maxZ: 51.6 },
-    // Rusted barrels.
-    { minX: 28.58, maxX: 29.42, minY: barrelOneY, maxY: barrelOneY + 0.96, minZ: 28.58, maxZ: 29.42 },
-    { minX: 34.58, maxX: 35.42, minY: barrelTwoY, maxY: barrelTwoY + 0.96, minZ: 35.58, maxZ: 36.42 },
-    ];
-    staticColliderCache.set(world, colliders);
-  }
-  return colliders.some((collider) => overlapsPlayer(position, collider));
+function getStaticPropColliders(world: VoxelWorld): StaticCollider[] {
+  const cached = staticColliderCache.get(world);
+  if (cached) return cached;
+
+  const truckY = world.surfaceY(23, 32);
+  const fenceOneY = world.surfaceY(27, 12);
+  const fenceTwoY = world.surfaceY(37, 48);
+  const barrelOneY = world.surfaceY(29, 29);
+  const barrelTwoY = world.surfaceY(35, 36);
+  const colliders: StaticCollider[] = [
+    // Pickup body and cab, matching the visible 6.1 x 2.7 x 2.2 model bounds.
+    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.72, minZ: 30.9, maxZ: 33.1 },
+    // Fence rails and posts; each collider matches one short fence section.
+    { minX: 26.78, maxX: 27.22, minY: fenceOneY, maxY: fenceOneY + 1.9, minZ: 7.9, maxZ: 16.1 },
+    { minX: 36.78, maxX: 37.22, minY: fenceTwoY, maxY: fenceTwoY + 1.9, minZ: 44.4, maxZ: 51.6 },
+    // Barrel cylinders.
+    { minX: 28.62, maxX: 29.38, minY: barrelOneY, maxY: barrelOneY + 0.96, minZ: 28.62, maxZ: 29.38 },
+    { minX: 34.62, maxX: 35.38, minY: barrelTwoY, maxY: barrelTwoY + 0.96, minZ: 35.62, maxZ: 36.38 },
+  ];
+  staticColliderCache.set(world, colliders);
+  return colliders;
 }
 
+/** Shared collision test for the player and AI, using a horizontal capsule approximation. */
+export function isBlockedByStaticProps(
+  world: VoxelWorld,
+  position: Vec3,
+  radius = RADIUS,
+  height = HEIGHT,
+): boolean {
+  return getStaticPropColliders(world).some((collider) => overlapsCapsule(position, radius, height, collider));
+}
 export function collides(world: VoxelWorld, position: Vec3): boolean {
-  if (collidesWithStaticProps(world, position)) return true;
+  if (isBlockedByStaticProps(world, position)) return true;
   const minX = Math.floor(position.x - RADIUS);
   const maxX = Math.floor(position.x + RADIUS);
   const minY = Math.floor(position.y + 0.02);
