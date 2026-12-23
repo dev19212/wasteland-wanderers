@@ -45,25 +45,25 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
       </mesh>
       {[-0.98, 1.28].map((x) => (
         <group key={x} position={[x, 1.83, 0]}>
-          <mesh position={[0, 0.48, -0.88]} castShadow>
-            <boxGeometry args={[0.13, 1.05, 0.13]} />
+          <mesh position={[0, 0.36, -0.88]} castShadow>
+            <boxGeometry args={[0.13, 0.72, 0.13]} />
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
-          <mesh position={[0, 0.48, 0.88]} castShadow>
+          <mesh position={[0, 0.36, 0.88]} castShadow>
             <boxGeometry args={[0.13, 1.05, 0.13]} />
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
         </group>
       ))}
-      <mesh position={[0.15, 2.34, 0]} rotation={[0, 0, -0.08]} castShadow>
+      <mesh position={[0.15, 2.58, 0]} rotation={[0, 0, -0.08]} castShadow>
         <boxGeometry args={[2.35, 0.12, 1.9]} />
         <meshStandardMaterial color="#4c3429" roughness={1} />
       </mesh>
-      <mesh position={[1.35, 2.05, 0]} rotation={[0, 0, -0.28]}>
+      <mesh position={[1.35, 2.28, 0]} rotation={[0, 0, -0.28]}>
         <boxGeometry args={[0.07, 0.72, 1.45]} />
         <meshStandardMaterial color="#28383a" transparent opacity={0.48} roughness={0.2} metalness={0.25} />
       </mesh>
-      <mesh position={[-0.98, 1.9, -0.48]} rotation={[0, 0, 0.12]}>
+      <mesh position={[-0.98, 2.12, -0.48]} rotation={[0, 0, 0.12]}>
         <boxGeometry args={[0.75, 0.68, 0.045]} />
         <meshStandardMaterial color="#26383a" transparent opacity={0.35} />
       </mesh>
