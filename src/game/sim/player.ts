@@ -8,11 +8,21 @@ export const GRAVITY = 22;
 export const JUMP_SPEED = 8.2;
 const HEIGHT = 1.75;
 const RADIUS = 0.29;
+const GROUND_ACCELERATION = 28;
+const AIR_ACCELERATION = 10;
+const GROUND_FRICTION = 22;
+const MAX_COLLISION_STEP = 0.2;
+const COYOTE_TIME = 0.12;
+const JUMP_BUFFER_TIME = 0.14;
 
 export function createPlayer(world: VoxelWorld): PlayerState {
   return {
     position: { x: 32.5, y: world.surfaceY(32, 38) + 0.02, z: 38.5 },
+    velocityX: 0,
     velocityY: 0,
+    velocityZ: 0,
+    jumpBufferTime: 0,
+    coyoteTime: 0,
     yaw: 0,
     pitch: -0.08,
     grounded: false,
@@ -37,14 +47,31 @@ export function collides(world: VoxelWorld, position: Vec3): boolean {
   return false;
 }
 
+/** Move in small increments so fast movement cannot skip through thin block walls. */
 function moveAxis(world: VoxelWorld, position: Vec3, axis: "x" | "y" | "z", amount: number): boolean {
-  position[axis] += amount;
-  if (!collides(world, position)) return false;
-  position[axis] -= amount;
-  return true;
+  if (amount === 0) return false;
+  const steps = Math.max(1, Math.ceil(Math.abs(amount) / MAX_COLLISION_STEP));
+  const increment = amount / steps;
+  let collided = false;
+
+  for (let i = 0; i < steps; i += 1) {
+    position[axis] += increment;
+    if (collides(world, position)) {
+      position[axis] -= increment;
+      collided = true;
+      break;
+    }
+  }
+  return collided;
+}
+
+function approach(current: number, target: number, maxChange: number): number {
+  if (current < target) return Math.min(current + maxChange, target);
+  return Math.max(current - maxChange, target);
 }
 
 export function stepPlayer(player: PlayerState, input: InputState, world: VoxelWorld, dt: number): void {
+  const step = Math.min(dt, 0.05);
   player.yaw -= input.yawDelta * 0.0022;
   player.pitch = Math.max(-Math.PI / 2 + 0.02, Math.min(Math.PI / 2 - 0.02, player.pitch - input.pitchDelta * 0.0022));
 
@@ -52,18 +79,42 @@ export function stepPlayer(player: PlayerState, input: InputState, world: VoxelW
   const forward = input.forward / Math.max(1, length);
   const strafe = input.strafe / Math.max(1, length);
   const speed = input.sprint ? SPRINT_SPEED : PLAYER_SPEED;
-  const dx = (-Math.sin(player.yaw) * forward + Math.cos(player.yaw) * strafe) * speed * dt;
-  const dz = (-Math.cos(player.yaw) * forward - Math.sin(player.yaw) * strafe) * speed * dt;
-  moveAxis(world, player.position, "x", dx);
-  moveAxis(world, player.position, "z", dz);
+  const targetX = (-Math.sin(player.yaw) * forward + Math.cos(player.yaw) * strafe) * speed;
+  const targetZ = (-Math.cos(player.yaw) * forward - Math.sin(player.yaw) * strafe) * speed;
 
-  if (input.jump && player.grounded) {
+  // Ground movement accelerates quickly; air movement has gentler steering.
+  if (Math.abs(forward) + Math.abs(strafe) > 0) {
+    const acceleration = player.grounded ? GROUND_ACCELERATION : AIR_ACCELERATION;
+    player.velocityX = approach(player.velocityX, targetX, acceleration * step);
+    player.velocityZ = approach(player.velocityZ, targetZ, acceleration * step);
+  } else if (player.grounded) {
+    player.velocityX = approach(player.velocityX, 0, GROUND_FRICTION * step);
+    player.velocityZ = approach(player.velocityZ, 0, GROUND_FRICTION * step);
+  } else {
+    // A little air resistance prevents completely uncontrolled drifting.
+    player.velocityX = approach(player.velocityX, 0, AIR_ACCELERATION * 0.12 * step);
+    player.velocityZ = approach(player.velocityZ, 0, AIR_ACCELERATION * 0.12 * step);
+  }
+
+  if (moveAxis(world, player.position, "x", player.velocityX * step)) player.velocityX = 0;
+  if (moveAxis(world, player.position, "z", player.velocityZ * step)) player.velocityZ = 0;
+
+  if (player.grounded) player.coyoteTime = COYOTE_TIME;
+  else player.coyoteTime = Math.max(0, player.coyoteTime - step);
+
+  if (input.jump) player.jumpBufferTime = JUMP_BUFFER_TIME;
+  else player.jumpBufferTime = Math.max(0, player.jumpBufferTime - step);
+
+  if (player.jumpBufferTime > 0 && player.coyoteTime > 0) {
     player.velocityY = JUMP_SPEED;
     player.grounded = false;
+    player.coyoteTime = 0;
+    player.jumpBufferTime = 0;
   }
-  player.velocityY = Math.max(-28, player.velocityY - GRAVITY * dt);
+
+  player.velocityY = Math.max(-28, player.velocityY - GRAVITY * step);
   player.grounded = false;
-  const hit = moveAxis(world, player.position, "y", player.velocityY * dt);
+  const hit = moveAxis(world, player.position, "y", player.velocityY * step);
   if (hit) {
     if (player.velocityY < 0) player.grounded = true;
     player.velocityY = 0;
