@@ -19,9 +19,31 @@ const cityLotCache = new Map<string, CityLot>();
 function isCityRoad(x: number, z: number): boolean {
   const localX = ((x % 64) + 64) % 64;
   const localZ = ((z % 64) + 64) % 64;
-  const streetX = localX <= 2 || (localX >= 30 && localX <= 32) || localX >= 61;
-  const streetZ = localZ <= 2 || (localZ >= 30 && localZ <= 32) || localZ >= 61;
+  const streetX = localX <= 2 || (localX >= 28 && localX <= 35) || localX >= 61;
+  const streetZ = localZ <= 2 || (localZ >= 28 && localZ <= 35) || localZ >= 61;
   return streetX || streetZ;
+}
+
+function abandonedVehicleBlock(x: number, y: number, z: number, worldSeed: number): BlockId | null {
+  const districtX = Math.floor(x / 64);
+  const districtZ = Math.floor(z / 64);
+  if (districtX === 0 && districtZ === 0) return null;
+
+  // One derelict vehicle per district, parked diagonally across the broad avenue.
+  const centerX = districtX * 64 + 15 + Math.floor(hash(districtX, districtZ, worldSeed + 511) * 34);
+  const centerZ = districtZ * 64 + 32;
+  const dx = x - centerX;
+  const dz = z - centerZ;
+  const top = 7;
+  if (Math.abs(dx) > 3 || Math.abs(dz) > 1) return null;
+
+  if (y === top) {
+    if (Math.abs(dx) === 3 && Math.abs(dz) === 1) return Block.Scrap;
+    return Block.Scrap;
+  }
+  if (y === top + 1 && Math.abs(dx) <= 1 && dz === 0) return Block.Scrap;
+  if (y === top + 1 && Math.abs(dx) <= 1 && Math.abs(dz) === 1) return Block.Air;
+  return null;
 }
 
 function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
@@ -40,9 +62,9 @@ function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
     const lotSeed = Math.floor(hash(centerX, centerZ, worldSeed + 301) * 100000);
     lot = {
       centerX, centerZ,
-      width: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 4),
-      depth: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 4),
-      height: 6 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 8),
+      width: 15 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 8),
+      depth: 15 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 8),
+      height: 8 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 7),
       seed: lotSeed,
     };
     cityLotCache.set(cacheKey, lot);
@@ -113,6 +135,9 @@ export class VoxelWorld {
   private generateBlock(x: number, y: number, z: number): BlockId {
     const top = terrainHeight(x, z, this.seed);
     if (y === 0) return Block.Bedrock;
+
+    const vehicleBlock = abandonedVehicleBlock(x, y, z, this.seed);
+    if (vehicleBlock !== null) return vehicleBlock;
 
     const lot = cityLotAt(x, z, this.seed);
     if (lot) {
@@ -239,6 +264,7 @@ export class VoxelWorld {
     this.buildCityBuilding(45, 45, 11, 10, 10, 4);
     this.buildTower(50, 29);
     this.buildStreetDebris();
+    this.buildAbandonedVehicle(23, 32);
 
     for (let i = 0; i < 30; i += 1) {
       const x = 4 + Math.floor(hash(i, 4, 2) * 56);
@@ -352,6 +378,24 @@ export class VoxelWorld {
         this.data[this.index(x, y, z)] = i % 3 === 0 ? Block.Scrap : Block.Concrete;
       }
     }
+  }
+
+  private buildAbandonedVehicle(cx: number, cz: number): void {
+    const base = 7;
+    // A low, rusted pickup silhouette left across one side of the avenue.
+    for (let dx = -3; dx <= 3; dx += 1) {
+      for (let dz = -1; dz <= 1; dz += 1) {
+        if (Math.abs(dx) === 3 && Math.abs(dz) === 1) continue;
+        this.data[this.index(cx + dx, base, cz + dz)] = Block.Scrap;
+      }
+    }
+    for (let dx = -1; dx <= 1; dx += 1) {
+      this.data[this.index(cx + dx, base + 1, cz)] = Block.Scrap;
+    }
+    // Missing panels and a broken-open cab keep the silhouette visibly wrecked.
+    this.data[this.index(cx - 1, base + 1, cz - 1)] = Block.Air;
+    this.data[this.index(cx + 1, base + 1, cz - 1)] = Block.Air;
+    this.data[this.index(cx + 3, base, cz)] = Block.Scrap;
   }
 
   private buildStreetDebris(): void {
