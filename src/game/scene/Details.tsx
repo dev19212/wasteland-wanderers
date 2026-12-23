@@ -204,8 +204,8 @@ export function Details({ world }: { world: VoxelWorld }) {
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
       <RustedPickup position={[23, world.surfaceY(23, 32), 32]} />
-      <IndustrialFence position={[27, world.surfaceY(27, 12), 12]} length={18} rotation={Math.PI / 2} />
-      <IndustrialFence position={[37, world.surfaceY(37, 48), 48]} length={16} rotation={Math.PI / 2} />
+      <IndustrialFence position={[27, world.surfaceY(27, 12), 12]} length={8} rotation={Math.PI / 2} />
+      <IndustrialFence position={[37, world.surfaceY(37, 48), 48]} length={7} rotation={Math.PI / 2} />
       <RustedBarrel position={[29, world.surfaceY(29, 29) + 0.48, 29]} rotation={0.08} />
       <RustedBarrel position={[35, world.surfaceY(35, 36) + 0.48, 36]} rotation={-0.12} />
       <mesh position={[32.5, 7.02, 32.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
