@@ -15,7 +15,7 @@ export const FENCE_PLACEMENTS: FencePlacement[] = [
   { x: 12, z: 25, length: 8, rotation: 0 },
   { x: 49, z: 25, length: 8, rotation: 0 },
   { x: 25, z: 49, length: 7, rotation: Math.PI / 2 },
-  { x: 39, z: 15, length: 7, rotation: Math.PI / 2 },
+  { x: 39, z: 23, length: 7, rotation: Math.PI / 2 },
 ];
 
 export const BARREL_PLACEMENTS: BarrelPlacement[] = [
@@ -26,5 +26,5 @@ export const BARREL_PLACEMENTS: BarrelPlacement[] = [
   { x: 45, z: 26, rotation: 0.12 },
   { x: 56, z: 38, rotation: -0.16 },
   { x: 28, z: 53, rotation: 0.1 },
-  { x: 39, z: 9, rotation: -0.14 },
+  { x: 25, z: 9, rotation: -0.14 },
 ];
