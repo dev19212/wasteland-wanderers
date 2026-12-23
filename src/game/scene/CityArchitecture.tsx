@@ -169,31 +169,21 @@ function DistrictRoads({ districtX, districtZ }: { districtX: number; districtZ:
 }
 
 export function CityArchitecture({ world, player }: { world: VoxelWorld; player: PlayerState }) {
-  const [district, setDistrict] = useState(() => ({
-    x: Math.floor(player.position.x / 64),
-    z: Math.floor(player.position.z / 64),
-  }));
+  const [center, setCenter] = useState(() => ({ x: player.position.x, z: player.position.z }));
   useFrame(() => {
-    const x = Math.floor(player.position.x / 64);
-    const z = Math.floor(player.position.z / 64);
-    setDistrict((current) => current.x === x && current.z === z ? current : { x, z });
+    const x = player.position.x;
+    const z = player.position.z;
+    setCenter((current) => Math.abs(current.x - x) < 8 && Math.abs(current.z - z) < 8 ? current : { x, z });
   });
   const lots = useMemo(
-    () => getCityLotsInBounds((district.x - 1) * 64, (district.x + 2) * 64, (district.z - 1) * 64, (district.z + 2) * 64, world.seed),
-    [district, world.seed],
+    () => getCityLotsInBounds(center.x - 12, center.x + 12, center.z - 12, center.z + 12, world.seed),
+    [center, world.seed],
   );
-  const districts = useMemo(() => {
-    const result: Array<{ x: number; z: number }> = [];
-    for (let z = district.z - 1; z <= district.z + 1; z += 1) {
-      for (let x = district.x - 1; x <= district.x + 1; x += 1) result.push({ x, z });
-    }
-    return result;
-  }, [district]);
+  const inStartingArea = center.x >= -12 && center.z >= -12 && center.x <= 76 && center.z <= 76;
   return (
     <group>
-      <StartingBuildings />
+      {inStartingArea ? <StartingBuildings /> : null}
       {lots.map((lot) => <RuinedBuilding key={`${lot.centerX},${lot.centerZ}`} lot={lot} />)}
-      {districts.map((item) => <DistrictRoads key={`${item.x},${item.z}`} districtX={item.x} districtZ={item.z} />)}
     </group>
   );
 }
