@@ -14,14 +14,24 @@ function hash(x: number, z: number, seed = 0): number {
 type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
 const cityLotCache = new Map<string, CityLot>();
 
+// A connected street grid: a three-block-wide avenue through each district,
+// plus streets along district edges so neighbouring districts connect cleanly.
+function isCityRoad(x: number, z: number): boolean {
+  const localX = ((x % 64) + 64) % 64;
+  const localZ = ((z % 64) + 64) % 64;
+  const streetX = localX <= 2 || (localX >= 30 && localX <= 32) || localX >= 61;
+  const streetZ = localZ <= 2 || (localZ >= 30 && localZ <= 32) || localZ >= 61;
+  return streetX || streetZ;
+}
+
 function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
   // Each 64x64 district gets four deterministic building plots around its roads.
   const districtX = Math.floor(x / 64);
   const districtZ = Math.floor(z / 64);
   const localX = ((x % 64) + 64) % 64;
   const localZ = ((z % 64) + 64) % 64;
-  const centerX = districtX * 64 + (localX < 32 ? 14 : 50);
-  const centerZ = districtZ * 64 + (localZ < 32 ? 14 : 50);
+  const centerX = districtX * 64 + (localX < 32 ? 15 : 47);
+  const centerZ = districtZ * 64 + (localZ < 32 ? 15 : 47);
   if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) return null;
 
   const cacheKey = `${worldSeed}:${centerX}:${centerZ}`;
@@ -50,10 +60,7 @@ export function terrainHeight(x: number, z: number, seed = 0): number {
     + (hash(Math.floor(x / 3), Math.floor(z / 3), seed) - 0.5) * 1.3;
   const inStartingRegion = x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE;
   const spawnFlatten = inStartingRegion ? Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8) : 0;
-  const road = inStartingRegion
-    ? Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1
-    : ((x % 64 + 64) % 64 >= 30 && (x % 64 + 64) % 64 <= 32)
-      || ((z % 64 + 64) % 64 >= 30 && (z % 64 + 64) % 64 <= 32);
+  const road = isCityRoad(x, z);
   if (road || spawnFlatten > 0.55 || cityLotAt(x, z, seed) !== null) return 6;
   return Math.max(3, Math.min(10, Math.round(6 + broad + detail)));
 }
@@ -142,9 +149,7 @@ export class VoxelWorld {
     }
 
     if (y <= top) {
-      const localX = ((x % 64) + 64) % 64;
-      const localZ = ((z % 64) + 64) % 64;
-      const road = (localX >= 30 && localX <= 32) || (localZ >= 30 && localZ <= 32);
+      const road = isCityRoad(x, z);
       if (y === top && road) return Block.Concrete;
       return y === top ? Block.Ash : Block.Dirt;
     }
@@ -220,7 +225,7 @@ export class VoxelWorld {
         const top = terrainHeight(x, z);
         for (let y = 0; y <= top; y += 1) {
           let block: BlockId = y === 0 ? Block.Bedrock : y === top ? Block.Ash : Block.Dirt;
-          const road = Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1;
+          const road = isCityRoad(x, z);
           if (road && y === top && hash(x, z, 8) > 0.14) block = Block.Concrete;
           this.data[this.index(x, y, z)] = block;
         }
