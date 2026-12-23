@@ -118,10 +118,15 @@ export class AfterfallGame {
   respawn(): void {
     const fresh = createPlayer(this.world);
     this.player.position = fresh.position;
+    this.player.velocityX = 0;
     this.player.velocityY = 0;
+    this.player.velocityZ = 0;
+    this.player.jumpBufferTime = 0;
+    this.player.coyoteTime = 0;
     this.player.health = 100;
     this.player.yaw = fresh.yaw;
     this.player.pitch = fresh.pitch;
+    this.player.grounded = false;
     this.sinceDamage = 99;
     this.mode = "playing";
     this.crafting = false;

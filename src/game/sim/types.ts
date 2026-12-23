@@ -20,7 +20,11 @@ export type Inventory = Record<ItemId, number>;
 
 export type PlayerState = {
   position: Vec3;
+  velocityX: number;
   velocityY: number;
+  velocityZ: number;
+  jumpBufferTime: number;
+  coyoteTime: number;
   yaw: number;
   pitch: number;
   grounded: boolean;
