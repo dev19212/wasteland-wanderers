@@ -29,20 +29,32 @@ function abandonedVehicleBlock(x: number, y: number, z: number, worldSeed: numbe
   const districtZ = Math.floor(z / 64);
   if (districtX === 0 && districtZ === 0) return null;
 
-  // One derelict vehicle per district, parked diagonally across the broad avenue.
+  // A chunky abandoned pickup: rusted body, dark wheel blocks and a raised cab.
   const centerX = districtX * 64 + 15 + Math.floor(hash(districtX, districtZ, worldSeed + 511) * 34);
   const centerZ = districtZ * 64 + 32;
   const dx = x - centerX;
   const dz = z - centerZ;
-  const top = 7;
   if (Math.abs(dx) > 3 || Math.abs(dz) > 1) return null;
 
-  if (y === top) {
-    if (Math.abs(dx) === 3 && Math.abs(dz) === 1) return Block.Scrap;
-    return Block.Scrap;
-  }
-  if (y === top + 1 && Math.abs(dx) <= 1 && dz === 0) return Block.Scrap;
-  if (y === top + 1 && Math.abs(dx) <= 1 && Math.abs(dz) === 1) return Block.Air;
+  if (y === 6 && Math.abs(dx) >= 2 && Math.abs(dx) <= 3) return Block.Bedrock;
+  if (y === 7 && !(Math.abs(dx) === 3 && Math.abs(dz) === 1)) return Block.Scrap;
+  if (y === 8 && Math.abs(dx) <= 1 && dz === 0) return Block.Scrap;
+  if (y === 8 && Math.abs(dx) <= 1 && Math.abs(dz) === 1) return Block.Bedrock;
+  return null;
+}
+
+function abandonedFenceBlock(x: number, y: number, z: number, worldSeed: number): BlockId | null {
+  const localX = ((x % 64) + 64) % 64;
+  const localZ = ((z % 64) + 64) % 64;
+  const alongX = localX === 27 || localX === 36;
+  const alongZ = localZ === 27 || localZ === 36;
+  if (!alongX && !alongZ) return null;
+  if (alongX && (localZ >= 28 && localZ <= 35)) return null;
+  if (alongZ && (localX >= 28 && localX <= 35)) return null;
+  const along = alongX ? z : x;
+  // Broken, intermittent fence sections with gaps between collapsed panels.
+  if (hash(Math.floor(along / 8), alongX ? localX : localZ, worldSeed + 619) < 0.28) return null;
+  if (y === 7 || (y === 8 && Math.floor(along / 4) % 3 !== 1)) return Block.Scrap;
   return null;
 }
 
@@ -138,6 +150,8 @@ export class VoxelWorld {
 
     const vehicleBlock = abandonedVehicleBlock(x, y, z, this.seed);
     if (vehicleBlock !== null) return vehicleBlock;
+    const fenceBlock = abandonedFenceBlock(x, y, z, this.seed);
+    if (fenceBlock !== null) return fenceBlock;
 
     const lot = cityLotAt(x, z, this.seed);
     if (lot) {
@@ -265,6 +279,7 @@ export class VoxelWorld {
     this.buildTower(50, 29);
     this.buildStreetDebris();
     this.buildAbandonedVehicle(23, 32);
+    this.buildStreetFences();
 
     for (let i = 0; i < 30; i += 1) {
       const x = 4 + Math.floor(hash(i, 4, 2) * 56);
@@ -382,20 +397,43 @@ export class VoxelWorld {
 
   private buildAbandonedVehicle(cx: number, cz: number): void {
     const base = 7;
-    // A low, rusted pickup silhouette left across one side of the avenue.
+    // A more readable pickup silhouette with dark wheel blocks and a raised cab.
     for (let dx = -3; dx <= 3; dx += 1) {
       for (let dz = -1; dz <= 1; dz += 1) {
         if (Math.abs(dx) === 3 && Math.abs(dz) === 1) continue;
         this.data[this.index(cx + dx, base, cz + dz)] = Block.Scrap;
       }
     }
+    for (const dx of [-3, -2, 2, 3]) {
+      for (const dz of [-1, 1]) this.data[this.index(cx + dx, base - 1, cz + dz)] = Block.Bedrock;
+    }
     for (let dx = -1; dx <= 1; dx += 1) {
       this.data[this.index(cx + dx, base + 1, cz)] = Block.Scrap;
+      this.data[this.index(cx + dx, base + 1, cz - 1)] = Block.Bedrock;
     }
-    // Missing panels and a broken-open cab keep the silhouette visibly wrecked.
+    // Missing panels leave the cab visibly broken open.
     this.data[this.index(cx - 1, base + 1, cz - 1)] = Block.Air;
     this.data[this.index(cx + 1, base + 1, cz - 1)] = Block.Air;
-    this.data[this.index(cx + 3, base, cz)] = Block.Scrap;
+  }
+
+  private buildStreetFences(): void {
+    // Short, broken industrial fence runs beside the main roads.
+    for (let along = 4; along < 60; along += 1) {
+      for (const side of [27, 36]) {
+        if (hash(along, side, 619) < 0.28) continue;
+        const post = along % 4 === 0;
+        const y = this.surfaceY(side, along);
+        if (y + 1 < WORLD_HEIGHT) this.data[this.index(side, y, along)] = Block.Scrap;
+        if (post && y + 2 < WORLD_HEIGHT) this.data[this.index(side, y + 1, along)] = Block.Scrap;
+      }
+      for (const side of [27, 36]) {
+        if (hash(along, side, 620) < 0.28) continue;
+        const post = along % 4 === 0;
+        const y = this.surfaceY(along, side);
+        if (y + 1 < WORLD_HEIGHT) this.data[this.index(along, y, side)] = Block.Scrap;
+        if (post && y + 2 < WORLD_HEIGHT) this.data[this.index(along, y + 1, side)] = Block.Scrap;
+      }
+    }
   }
 
   private buildStreetDebris(): void {
