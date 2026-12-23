@@ -272,10 +272,10 @@ export class VoxelWorld {
     }
 
     // A ruined urban district surrounds the safe, open spawn crossroads.
-    this.buildCityBuilding(12, 13, 10, 9, 8, 1);
-    this.buildCityBuilding(45, 13, 11, 9, 12, 2);
-    this.buildCityBuilding(13, 46, 9, 11, 6, 3);
-    this.buildCityBuilding(45, 45, 11, 10, 10, 4);
+    this.buildCityBuilding(12, 13, 15, 13, 11, 1);
+    this.buildCityBuilding(45, 13, 16, 13, 14, 2);
+    this.buildCityBuilding(13, 46, 14, 15, 9, 3);
+    this.buildCityBuilding(45, 45, 15, 14, 12, 4);
     this.buildTower(50, 29);
     this.buildStreetDebris();
     this.buildAbandonedVehicle(23, 32);
