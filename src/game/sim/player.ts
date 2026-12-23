@@ -41,22 +41,28 @@ function overlapsPlayer(position: Vec3, collider: StaticCollider): boolean {
     && position.z - RADIUS < collider.maxZ;
 }
 
+const staticColliderCache = new WeakMap<VoxelWorld, StaticCollider[]>();
+
 function collidesWithStaticProps(world: VoxelWorld, position: Vec3): boolean {
-  const truckY = world.surfaceY(23, 32);
-  const fenceOneY = world.surfaceY(27, 12);
-  const fenceTwoY = world.surfaceY(37, 48);
-  const barrelOneY = world.surfaceY(29, 29);
-  const barrelTwoY = world.surfaceY(35, 36);
-  const colliders: StaticCollider[] = [
+  let colliders = staticColliderCache.get(world);
+  if (!colliders) {
+    const truckY = world.surfaceY(23, 32);
+    const fenceOneY = world.surfaceY(27, 12);
+    const fenceTwoY = world.surfaceY(37, 48);
+    const barrelOneY = world.surfaceY(29, 29);
+    const barrelTwoY = world.surfaceY(35, 36);
+    colliders = [
     // Pickup: approximately 6.5 long, 2.2 wide and 2.5 high.
-    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.5, minZ: 30.9, maxZ: 33.1 },
+    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.75, minZ: 30.9, maxZ: 33.1 },
     // Fence panels are short 8- and 7-unit sections, aligned along the Z axis.
     { minX: 26.82, maxX: 27.18, minY: fenceOneY, maxY: fenceOneY + 1.9, minZ: 7.9, maxZ: 16.1 },
     { minX: 36.82, maxX: 37.18, minY: fenceTwoY, maxY: fenceTwoY + 1.9, minZ: 44.4, maxZ: 51.6 },
     // Rusted barrels.
     { minX: 28.58, maxX: 29.42, minY: barrelOneY, maxY: barrelOneY + 0.96, minZ: 28.58, maxZ: 29.42 },
     { minX: 34.58, maxX: 35.42, minY: barrelTwoY, maxY: barrelTwoY + 0.96, minZ: 35.58, maxZ: 36.42 },
-  ];
+    ];
+    staticColliderCache.set(world, colliders);
+  }
   return colliders.some((collider) => overlapsPlayer(position, collider));
 }
 
