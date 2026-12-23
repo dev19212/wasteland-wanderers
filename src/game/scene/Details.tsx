@@ -45,27 +45,23 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
       </mesh>
       {[-0.98, 1.28].map((x) => (
         <group key={x} position={[x, 1.83, 0]}>
-          <mesh position={[0, 0.48, -0.88]} castShadow>
-            <boxGeometry args={[0.13, 1.05, 0.13]} />
+          <mesh position={[0, 0.36, -0.88]} castShadow>
+            <boxGeometry args={[0.13, 0.72, 0.13]} />
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
-          <mesh position={[0, 0.48, 0.88]} castShadow>
-            <boxGeometry args={[0.13, 1.05, 0.13]} />
+          <mesh position={[0, 0.36, 0.88]} castShadow>
+            <boxGeometry args={[0.13, 0.72, 0.13]} />
             <meshStandardMaterial color="#633c2b" roughness={0.9} metalness={0.25} />
           </mesh>
         </group>
       ))}
-      <mesh position={[0.15, 2.34, 0]} rotation={[0, 0, -0.08]} castShadow>
+      <mesh position={[0.15, 2.58, 0]} rotation={[0, 0, -0.08]} castShadow>
         <boxGeometry args={[2.35, 0.12, 1.9]} />
         <meshStandardMaterial color="#4c3429" roughness={1} />
       </mesh>
-      <mesh position={[1.35, 2.05, 0]} rotation={[0, 0, -0.28]}>
+      <mesh position={[1.22, 2.28, 0]} rotation={[0, 0, -0.28]}>
         <boxGeometry args={[0.07, 0.72, 1.45]} />
         <meshStandardMaterial color="#28383a" transparent opacity={0.48} roughness={0.2} metalness={0.25} />
-      </mesh>
-      <mesh position={[-0.98, 1.9, -0.48]} rotation={[0, 0, 0.12]}>
-        <boxGeometry args={[0.75, 0.68, 0.045]} />
-        <meshStandardMaterial color="#26383a" transparent opacity={0.35} />
       </mesh>
       {/* Four detailed tyres, hubs and rusted bumpers */}
       {[-2.05, 2.05].flatMap((x) => [-0.98, 0.98].map((z) => (
@@ -74,7 +70,7 @@ function RustedPickup({ position }: { position: [number, number, number] }) {
             <cylinderGeometry args={[0.48, 0.48, 0.28, 12]} />
             <meshStandardMaterial color="#171918" roughness={1} />
           </mesh>
-          <mesh position={[0, 0, z > 0 ? 0.15 : -0.15]}>
+          <mesh position={[0, z > 0 ? 0.15 : -0.15, 0]}>
             <cylinderGeometry args={[0.23, 0.23, 0.035, 10]} />
             <meshStandardMaterial color="#8a755e" metalness={0.65} roughness={0.65} />
           </mesh>
@@ -204,8 +200,8 @@ export function Details({ world }: { world: VoxelWorld }) {
       </instancedMesh>
       <points ref={dust} geometry={dustGeometry} material={dustMaterial} frustumCulled={false} />
       <RustedPickup position={[23, world.surfaceY(23, 32), 32]} />
-      <IndustrialFence position={[27, world.surfaceY(27, 12), 12]} length={18} rotation={Math.PI / 2} />
-      <IndustrialFence position={[37, world.surfaceY(37, 48), 48]} length={16} rotation={Math.PI / 2} />
+      <IndustrialFence position={[27, world.surfaceY(27, 12), 12]} length={8} rotation={Math.PI / 2} />
+      <IndustrialFence position={[37, world.surfaceY(37, 48), 48]} length={7} rotation={Math.PI / 2} />
       <RustedBarrel position={[29, world.surfaceY(29, 29) + 0.48, 29]} rotation={0.08} />
       <RustedBarrel position={[35, world.surfaceY(35, 36) + 0.48, 36]} rotation={-0.12} />
       <mesh position={[32.5, 7.02, 32.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
