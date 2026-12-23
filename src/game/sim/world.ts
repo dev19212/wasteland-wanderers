@@ -229,7 +229,8 @@ export class VoxelWorld {
       { x: 45, z: 45, w: 15, d: 14, h: 12 },
     ];
     for (const b of startingBuildings) {
-      if (Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2 && y <= 7 + b.h) return true;
+      if (x >= b.x - Math.floor(b.w / 2) && x < b.x - Math.floor(b.w / 2) + b.w
+        && z >= b.z - Math.floor(b.d / 2) && z < b.z - Math.floor(b.d / 2) + b.d && y <= 7 + b.h) return true;
     }
     return Math.abs(x - 50) <= 1 && Math.abs(z - 29) <= 1 && y <= 20;
   }
