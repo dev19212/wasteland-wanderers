@@ -11,6 +11,38 @@ function hash(x: number, z: number, seed = 0): number {
   return value - Math.floor(value);
 }
 
+type CityLot = { centerX: number; centerZ: number; width: number; depth: number; height: number; seed: number };
+const cityLotCache = new Map<string, CityLot>();
+
+function cityLotAt(x: number, z: number, worldSeed: number): CityLot | null {
+  // Each 64x64 district gets four deterministic building plots around its roads.
+  const districtX = Math.floor(x / 64);
+  const districtZ = Math.floor(z / 64);
+  const localX = ((x % 64) + 64) % 64;
+  const localZ = ((z % 64) + 64) % 64;
+  const centerX = districtX * 64 + (localX < 32 ? 14 : 50);
+  const centerZ = districtZ * 64 + (localZ < 32 ? 14 : 50);
+  if (x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE) return null;
+
+  const cacheKey = `${worldSeed}:${centerX}:${centerZ}`;
+  let lot = cityLotCache.get(cacheKey);
+  if (!lot) {
+    const lotSeed = Math.floor(hash(centerX, centerZ, worldSeed + 301) * 100000);
+    lot = {
+      centerX, centerZ,
+      width: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 1) * 4),
+      depth: 9 + Math.floor(hash(centerX, centerZ, lotSeed + 2) * 4),
+      height: 6 + Math.floor(hash(centerX, centerZ, lotSeed + 3) * 8),
+      seed: lotSeed,
+    };
+    cityLotCache.set(cacheKey, lot);
+  }
+  const minX = centerX - Math.floor(lot.width / 2);
+  const minZ = centerZ - Math.floor(lot.depth / 2);
+  if (x < minX || x >= minX + lot.width || z < minZ || z >= minZ + lot.depth) return null;
+  return lot;
+}
+
 /** The original terrain formula is retained so the starting region stays familiar. */
 export function terrainHeight(x: number, z: number, seed = 0): number {
   const broad = Math.sin(x * 0.16) * 1.2 + Math.cos(z * 0.13) * 1.1;
@@ -18,8 +50,11 @@ export function terrainHeight(x: number, z: number, seed = 0): number {
     + (hash(Math.floor(x / 3), Math.floor(z / 3), seed) - 0.5) * 1.3;
   const inStartingRegion = x >= 0 && z >= 0 && x < WORLD_SIZE && z < WORLD_SIZE;
   const spawnFlatten = inStartingRegion ? Math.max(0, 1 - Math.hypot(x - 32, z - 38) / 8) : 0;
-  const road = inStartingRegion && (Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1);
-  if (road || spawnFlatten > 0.55) return 6;
+  const road = inStartingRegion
+    ? Math.abs(x - 32) <= 1 || Math.abs(z - 32) <= 1
+    : ((x % 64 + 64) % 64 >= 30 && (x % 64 + 64) % 64 <= 32)
+      || ((z % 64 + 64) % 64 >= 30 && (z % 64 + 64) % 64 <= 32);
+  if (road || spawnFlatten > 0.55 || cityLotAt(x, z, seed) !== null) return 6;
   return Math.max(3, Math.min(10, Math.round(6 + broad + detail)));
 }
 
@@ -71,7 +106,48 @@ export class VoxelWorld {
   private generateBlock(x: number, y: number, z: number): BlockId {
     const top = terrainHeight(x, z, this.seed);
     if (y === 0) return Block.Bedrock;
-    if (y <= top) return y === top ? Block.Ash : Block.Dirt;
+
+    const lot = cityLotAt(x, z, this.seed);
+    if (lot) {
+      const base = 6;
+      if (y < base - 1) return y === top ? Block.Ash : Block.Dirt;
+      if (y === base - 1) return Block.Concrete;
+      if (y >= base && y < base + lot.height) {
+        const localX = x - (lot.centerX - Math.floor(lot.width / 2));
+        const localZ = z - (lot.centerZ - Math.floor(lot.depth / 2));
+        const edge = localX === 0 || localX === lot.width - 1 || localZ === 0 || localZ === lot.depth - 1;
+        const door = localZ === lot.depth - 1 && Math.abs(x - lot.centerX) <= 1 && y < base + 3;
+        const windowLevel = (y - base) % 4 === 1 || (y - base) % 4 === 2;
+        const window = windowLevel && (localX % 4 !== 0 || localZ % 4 !== 0);
+        const damaged = hash(x + lot.seed, y, z + lot.seed * 3) > 0.91 + (y - base) * 0.003;
+        if (edge && !door && !window && !damaged) {
+          return hash(x, y + lot.seed, z) > 0.94 ? Block.Scrap : Block.Concrete;
+        }
+        if (!edge && y > base && (y - base) % 4 === 0 && hash(x + lot.seed, z, y) > 0.22) {
+          return Block.Concrete;
+        }
+        return Block.Air;
+      }
+      if (y === base + lot.height) {
+        const edge = x === lot.centerX - Math.floor(lot.width / 2)
+          || x === lot.centerX - Math.floor(lot.width / 2) + lot.width - 1
+          || z === lot.centerZ - Math.floor(lot.depth / 2)
+          || z === lot.centerZ - Math.floor(lot.depth / 2) + lot.depth - 1;
+        if ((edge && hash(x + lot.seed, z, 55) > 0.24)
+          || (!edge && hash(x, z + lot.seed, 57) > 0.91)) {
+          return hash(x, z + lot.seed, 56) > 0.82 ? Block.Scrap : Block.Concrete;
+        }
+      }
+      return Block.Air;
+    }
+
+    if (y <= top) {
+      const localX = ((x % 64) + 64) % 64;
+      const localZ = ((z % 64) + 64) % 64;
+      const road = (localX >= 30 && localX <= 32) || (localZ >= 30 && localZ <= 32);
+      if (y === top && road) return Block.Concrete;
+      return y === top ? Block.Ash : Block.Dirt;
+    }
 
     // Sparse, deterministic salvage and dead scrub make distant chunks feel varied.
     const roll = hash(x, z, this.seed + 41);
@@ -151,12 +227,13 @@ export class VoxelWorld {
       }
     }
 
-    // Keep the original spawn landmarks and nearby points of interest.
-    this.buildRuin(12, 13, 9, 8, 5);
-    this.buildRuin(45, 13, 10, 7, 7);
-    this.buildRuin(13, 46, 8, 10, 4);
-    this.buildRuin(45, 45, 10, 9, 6);
+    // A ruined urban district surrounds the safe, open spawn crossroads.
+    this.buildCityBuilding(12, 13, 10, 9, 8, 1);
+    this.buildCityBuilding(45, 13, 11, 9, 12, 2);
+    this.buildCityBuilding(13, 46, 9, 11, 6, 3);
+    this.buildCityBuilding(45, 45, 11, 10, 10, 4);
     this.buildTower(50, 29);
+    this.buildStreetDebris();
 
     for (let i = 0; i < 30; i += 1) {
       const x = 4 + Math.floor(hash(i, 4, 2) * 56);
@@ -190,6 +267,105 @@ export class VoxelWorld {
     for (let z = 0; z < WORLD_SIZE / CHUNK_SIZE; z += 1) {
       for (let x = 0; x < WORLD_SIZE / CHUNK_SIZE; x += 1) {
         this.chunkVersions.set(`${x},${z}`, 1);
+      }
+    }
+  }
+
+
+  private buildCityBuilding(cx: number, cz: number, width: number, depth: number, height: number, seed: number): void {
+    const minX = cx - Math.floor(width / 2);
+    const maxX = minX + width - 1;
+    const minZ = cz - Math.floor(depth / 2);
+    const maxZ = minZ + depth - 1;
+    const base = 7;
+
+    // Concrete ground floor and occasional upper floor slabs.
+    for (let z = minZ; z <= maxZ; z += 1) {
+      for (let x = minX; x <= maxX; x += 1) {
+        this.data[this.index(x, base - 1, z)] = Block.Concrete;
+        for (let y = base; y < base + height + 1; y += 1) {
+          this.data[this.index(x, y, z)] = Block.Air;
+        }
+      }
+    }
+
+    for (let y = base; y < base + height; y += 1) {
+      const floorLevel = (y - base) % 4 === 0;
+      for (let x = minX; x <= maxX; x += 1) {
+        for (const z of [minZ, maxZ]) {
+          const isDoor = z === maxZ && Math.abs(x - cx) <= 1 && y < base + 3;
+          const windowLevel = (y - base) % 4 === 1 || (y - base) % 4 === 2;
+          const window = windowLevel && (x - minX) % 4 !== 0 && !isDoor;
+          const damaged = hash(x + seed * 13, y, z + seed * 7) > 0.91 + (y - base) * 0.004;
+          if (!isDoor && !window && !damaged) {
+            this.data[this.index(x, y, z)] =
+              hash(x, y + seed, z) > 0.94 ? Block.Scrap : Block.Concrete;
+          }
+        }
+      }
+      for (let z = minZ + 1; z < maxZ; z += 1) {
+        for (const x of [minX, maxX]) {
+          const windowLevel = (y - base) % 4 === 1 || (y - base) % 4 === 2;
+          const window = windowLevel && (z - minZ) % 4 !== 0;
+          const damaged = hash(x + seed * 5, y, z + seed * 11) > 0.9 + (y - base) * 0.005;
+          if (!window && !damaged) {
+            this.data[this.index(x, y, z)] =
+              hash(x, y + z, seed + 17) > 0.95 ? Block.Scrap : Block.Concrete;
+          }
+        }
+      }
+
+      // Broken internal floors make the buildings look hollow and abandoned.
+      if (floorLevel && y > base) {
+        for (let z = minZ + 1; z < maxZ; z += 1) {
+          for (let x = minX + 1; x < maxX; x += 1) {
+            if (hash(x + seed, z, y) > 0.18) this.data[this.index(x, y, z)] = Block.Concrete;
+          }
+        }
+      }
+    }
+
+    // Leave an uneven, partly collapsed roof instead of a perfect box.
+    const roofY = base + height;
+    for (let z = minZ; z <= maxZ; z += 1) {
+      for (let x = minX; x <= maxX; x += 1) {
+        const edge = x === minX || x === maxX || z === minZ || z === maxZ;
+        if (edge && hash(x + seed * 3, z, 55) > 0.24) {
+          this.data[this.index(x, roofY, z)] = hash(x, z + seed, 56) > 0.82 ? Block.Scrap : Block.Concrete;
+        } else if (!edge && hash(x, z + seed * 2, 57) > 0.91) {
+          this.data[this.index(x, roofY, z)] = Block.Concrete;
+        }
+      }
+    }
+
+    // A few fallen chunks at the entrance.
+    for (let i = 0; i < 7; i += 1) {
+      const x = cx - 3 + Math.floor(hash(i, seed, 61) * 7);
+      const z = maxZ + 1 + Math.floor(hash(i, seed, 62) * 2);
+      const y = this.surfaceY(x, z);
+      if (x > 1 && x < WORLD_SIZE - 1 && z > 1 && z < WORLD_SIZE - 1) {
+        this.data[this.index(x, y, z)] = i % 3 === 0 ? Block.Scrap : Block.Concrete;
+      }
+    }
+  }
+
+  private buildStreetDebris(): void {
+    // Scattered wreckage along the two main roads, without blocking the spawn.
+    for (let i = 0; i < 34; i += 1) {
+      const alongX = i % 2 === 0;
+      const offset = 4 + Math.floor(hash(i, 71, 72) * 56);
+      const side = hash(i, 73, 74) > 0.5 ? 4 : -4;
+      const x = alongX ? offset : 32 + side;
+      const z = alongX ? 32 + side : offset;
+      if (Math.hypot(x - 32, z - 38) < 9) continue;
+      const y = this.surfaceY(x, z);
+      if (hash(i, 75, 76) > 0.68) {
+        this.data[this.index(x, y, z)] = Block.Crate;
+      } else {
+        this.data[this.index(x, y, z)] = Block.Scrap;
+        if (hash(i, 77, 78) > 0.72 && y + 1 < WORLD_HEIGHT) {
+          this.data[this.index(x, y + 1, z)] = Block.Scrap;
+        }
       }
     }
   }
