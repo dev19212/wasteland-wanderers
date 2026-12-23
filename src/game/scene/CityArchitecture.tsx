@@ -14,7 +14,7 @@ function Concrete({ position, size, color = "#77766e" }: {
   color?: string;
 }) {
   return (
-    <mesh position={position} castShadow receiveShadow>
+    <mesh position={position}>
       <boxGeometry args={size} />
       <meshStandardMaterial color={color} roughness={0.96} metalness={0.04} />
     </mesh>
@@ -159,7 +159,7 @@ function DistrictRoads({ districtX, districtZ }: { districtX: number; districtZ:
   return (
     <group>
       {strips.map((strip, i) => (
-        <mesh key={i} position={strip.p} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <mesh key={i} position={strip.p} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={strip.s} />
           <meshStandardMaterial color={i % 2 === 0 ? "#353936" : "#3c403d"} roughness={1} />
         </mesh>
@@ -179,7 +179,7 @@ export function CityArchitecture({ world, player }: { world: VoxelWorld; player:
     setDistrict((current) => current.x === x && current.z === z ? current : { x, z });
   });
   const lots = useMemo(
-    () => getCityLotsInBounds((district.x - 2) * 64, (district.x + 3) * 64, (district.z - 2) * 64, (district.z + 3) * 64, world.seed),
+    () => getCityLotsInBounds((district.x - 1) * 64, (district.x + 2) * 64, (district.z - 1) * 64, (district.z + 2) * 64, world.seed),
     [district, world.seed],
   );
   const districts = useMemo(() => {
