@@ -1,5 +1,6 @@
 import { isSolid } from "./blocks";
 import type { InputState, PlayerState, Vec3 } from "./types";
+import { BARREL_PLACEMENTS, FENCE_PLACEMENTS, PICKUP_PLACEMENTS } from "./staticProps";
 import type { VoxelWorld } from "./world";
 
 export const PLAYER_SPEED = 4.8;
@@ -48,20 +49,34 @@ function getStaticPropColliders(world: VoxelWorld): StaticCollider[] {
   const cached = staticColliderCache.get(world);
   if (cached) return cached;
 
-  const truckY = world.surfaceY(23, 32);
-  const fenceOneY = world.surfaceY(27, 12);
-  const fenceTwoY = world.surfaceY(37, 48);
-  const barrelOneY = world.surfaceY(29, 29);
-  const barrelTwoY = world.surfaceY(35, 36);
   const colliders: StaticCollider[] = [
-    // Pickup body, wheels and cab; bounds include the outer bumpers and tyre sidewalls.
-    { minX: 19.75, maxX: 26.25, minY: truckY, maxY: truckY + 2.7, minZ: 30.85, maxZ: 33.15 },
-    // Fence rails and posts; each collider matches one short fence section.
-    { minX: 26.78, maxX: 27.22, minY: fenceOneY, maxY: fenceOneY + 1.9, minZ: 7.9, maxZ: 16.1 },
-    { minX: 36.78, maxX: 37.22, minY: fenceTwoY, maxY: fenceTwoY + 1.9, minZ: 44.4, maxZ: 51.6 },
-    // Barrel cylinders.
-    { minX: 28.62, maxX: 29.38, minY: barrelOneY, maxY: barrelOneY + 0.96, minZ: 28.62, maxZ: 29.38 },
-    { minX: 34.62, maxX: 35.38, minY: barrelTwoY, maxY: barrelTwoY + 0.96, minZ: 35.62, maxZ: 36.38 },
+    ...PICKUP_PLACEMENTS.map(({ x, z }) => {
+      const groundY = world.surfaceY(x, z);
+      return {
+        minX: x - 3.25, maxX: x + 3.25,
+        minY: groundY, maxY: groundY + 2.7,
+        minZ: z - 1.15, maxZ: z + 1.15,
+      };
+    }),
+    ...FENCE_PLACEMENTS.map(({ x, z, length, rotation }) => {
+      const groundY = world.surfaceY(x, z);
+      const runsAlongZ = Math.abs(Math.sin(rotation)) > 0.5;
+      const halfX = runsAlongZ ? 0.22 : length / 2 + 0.12;
+      const halfZ = runsAlongZ ? length / 2 + 0.12 : 0.22;
+      return {
+        minX: x - halfX, maxX: x + halfX,
+        minY: groundY, maxY: groundY + 1.9,
+        minZ: z - halfZ, maxZ: z + halfZ,
+      };
+    }),
+    ...BARREL_PLACEMENTS.map(({ x, z }) => {
+      const groundY = world.surfaceY(x, z);
+      return {
+        minX: x - 0.42, maxX: x + 0.42,
+        minY: groundY, maxY: groundY + 0.96,
+        minZ: z - 0.42, maxZ: z + 0.42,
+      };
+    }),
   ];
   staticColliderCache.set(world, colliders);
   return colliders;

@@ -31,12 +31,20 @@ export function buildChunkGeometry(world: VoxelWorld, chunkX: number, chunkZ: nu
     for (let x = startX; x < startX + CHUNK_SIZE; x += 1) {
       for (let y = 0; y < world.height; y += 1) {
         const block = world.get(x, y, z);
-        if (block === Block.Air) continue;
+        if (block === Block.Air || world.isArchitecturalCell(x, y, z)) continue;
         for (const face of FACES) {
           const nx = face.n[0];
           const ny = face.n[1];
           const nz = face.n[2];
-          if (isSolid(world.get(x + nx, y + ny, z + nz))) continue;
+          const neighbourX = x + nx;
+          const neighbourY = y + ny;
+          const neighbourZ = z + nz;
+          const neighbour = world.get(neighbourX, neighbourY, neighbourZ);
+
+          // Hidden voxel cells are replaced by separate 3D building meshes.
+          // They must not hide the exposed faces of ordinary terrain beside them.
+          if (isSolid(neighbour) && !world.isArchitecturalCell(neighbourX, neighbourY, neighbourZ)) continue;
+
           const base = positions.length / 3;
           const tile = block;
           const tileX = tile % 4;

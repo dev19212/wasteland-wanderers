@@ -7,6 +7,7 @@ import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, MeshStanda
 import type { GameAudio } from "../audio/GameAudio";
 import type { AfterfallGame } from "../sim/AfterfallGame";
 import { Details } from "./Details";
+import { CityArchitecture } from "./CityArchitecture";
 import { Enemies } from "./Enemies";
 import { GameStepper } from "./GameStepper";
 import { createVoxelAtlas } from "./textures";
@@ -32,7 +33,7 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
   useEffect(() => () => { atlas.dispose(); material.dispose(); }, [atlas, material]);
   return (
     <>
-      <fog attach="fog" args={["#a87958", 24, 104]} />
+      <fog attach="fog" args={["#a87958", 20, 50]} />
       <Sky distance={1000} sunPosition={[-35, 7, -45]} turbidity={18} rayleigh={0.42} mieCoefficient={0.045} mieDirectionalG={0.9} />
       <Environment resolution={64} environmentIntensity={0.85}>
         <Lightformer color="#d69a70" intensity={2.4} position={[0, 12, 0]} rotation-x={-Math.PI / 2} scale={[40, 40, 1]} />
@@ -40,7 +41,8 @@ export function GameScene({ game, audio }: { game: AfterfallGame; audio: GameAud
       </Environment>
       <GameStepper game={game} audio={audio} />
       <VoxelWorld world={game.world} material={material} player={game.player} />
-      <Details world={game.world} />
+      <CityArchitecture world={game.world} player={game.player} />
+      <Details world={game.world} player={game.player} />
       <Enemies game={game} />
       <TargetOutline game={game} />
       <EffectComposer multisampling={0}>
