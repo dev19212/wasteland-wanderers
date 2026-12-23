@@ -3,6 +3,7 @@ import { emptyInput } from "./types";
 import { createPlayer, isBlockedByStaticProps, stepPlayer } from "./player";
 import { CHUNK_SIZE, VoxelWorld, terrainHeight } from "./world";
 import { Block } from "./types";
+import { BARREL_PLACEMENTS, FENCE_PLACEMENTS, PICKUP_PLACEMENTS } from "./staticProps";
 
 describe("first-person movement", () => {
   it("moves W toward where the camera faces", () => {
@@ -50,6 +51,20 @@ describe("first-person movement", () => {
     expect(isBlockedByStaticProps(world, { x: 29, y: barrelY, z: 29 })).toBe(true);
     expect(isBlockedByStaticProps(world, { x: 18, y: truckY, z: 32 })).toBe(false);
   });
+  it("blocks actors from every citywide 3D prop placement", () => {
+    const world = new VoxelWorld();
+
+    for (const { x, z } of PICKUP_PLACEMENTS) {
+      expect(isBlockedByStaticProps(world, { x, y: world.surfaceY(x, z), z })).toBe(true);
+    }
+    for (const { x, z } of FENCE_PLACEMENTS) {
+      expect(isBlockedByStaticProps(world, { x, y: world.surfaceY(x, z), z }, 0.34, 1.9)).toBe(true);
+    }
+    for (const { x, z } of BARREL_PLACEMENTS) {
+      expect(isBlockedByStaticProps(world, { x, y: world.surfaceY(x, z), z })).toBe(true);
+    }
+  });
+
   it("generates matching terrain in distant and negative chunks", () => {
     const first = new VoxelWorld(1234);
     const second = new VoxelWorld(1234);
